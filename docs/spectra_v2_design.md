@@ -176,21 +176,28 @@ sys → clk40: set_false_path                         (PLL feedback, not a real 
 - Instantiates `S7PLL` → 125 MHz `cd_sys` + 200 MHz `cd_idelay`
 - Instantiates `S7IDELAYCTRL` on `cd_idelay` (required for IDELAY primitives)
 - Buffers `ulpi_pads.clk` (USB3320 60 MHz) through `BUFG` → `cd_usb`
-- `cd_rfic` is NOT created here — it is created inside `AD9364PHY` from DATA_CLK
+- `cd_rfic` is NOT created here — it is created inside `AD9361RFIC` from DATA_CLK
 
-### 4.2 AD9364SPIMaster
+### 4.2 AD9361RFIC (LiteX-M2SDR)
 
-**File:** `spectra_target_v2.py` — `class AD9364SPIMaster`
+The radio interface is LiteX-M2SDR's `AD9361RFIC` core, imported from
+`litex_m2sdr/` (fetched by `make deps`). The AD9364 is the 1T1R version of the
+AD9361 with the same digital interface, so set `ad9361_phy_control[0] = 1`
+(1R1T) when using it. `RFICPads` in `spectra_target_v2.py` adapts our pad names.
 
-- Custom 4-wire SPI master, CPOL=0, CPHA=1
+Besides the PHY and SPI master below, the core adds an 8-bit sample mode
+(`ad9361_bitmode`) and a PRBS generator/checker (`ad9361_prbs_*`) for LVDS
+delay tuning. Its AGC saturation counters are not enabled.
+
+#### SPI master (`AD9361SPIMaster`)
+
+- 4-wire SPI master, CPOL=0, CPHA=1
 - Data width: 24-bit (matches AD9364 register format)
 - Clock divider: 8 (SPI clock = 125/8 = 15.625 MHz, within AD9364 spec)
 - CSRs exposed: `control` (start + length), `status` (done), `mosi`, `miso`
 - AD9364 SPI frame: `[R/~W][W1:W0][A12:A0][D7:D0]`
 
-### 4.3 AD9364PHY
-
-**File:** `spectra_target_v2.py` — `class AD9364PHY`
+#### LVDS PHY (`AD9361PHY`)
 
 Implements the AD9364 LVDS DDR data interface in the `rfic` clock domain.
 
@@ -210,22 +217,18 @@ Implements the AD9364 LVDS DDR data interface in the `rfic` clock domain.
 - `1R1T`: 4-lane interleaving, DATA_CLK = sample_rate × 2
 - `2R2T`: 8-lane interleaving, DATA_CLK = sample_rate × 4
 
-**Control signals (driven from AD9364Core, sys domain → async):**
+**Control signals (`ad9361_config`, sys domain → async):**
 - `rst_n` (C14) — active-low reset to AD9364; held low while sys is settling
-  (PLL not yet locked on the 40MHz TCXO), self-releases once, then it's a
-  plain software-controllable bit via the `ad9364_reset` CSR — see §6.3
-- `enable` (H18) — chip enable, held high
-- `txnrx` (F14) — 0 = FDD (simultaneous TX+RX)
+  (PLL not yet locked on the 40MHz TCXO), then released by
+  itself because `ad9361_config[0]` defaults to 1; software can toggle it — see §6.3
+- `enable` (H18) — chip enable, `ad9361_config[1]`, defaults to 1
+- `txnrx` (F14) — `ad9361_config[4]`, defaults to 0
 
-### 4.4 AD9364Core
-
-**File:** `spectra_target_v2.py` — `class AD9364Core`
-
-Top-level AD9364 wrapper combining SPI master + PHY + CDC FIFOs.
+#### Data path (`AD9361RFIC`)
 
 ```
-sink  (dma_layout 64-bit, sys domain)  ──► tx_cdc (sys→rfic) ──► AD9364PHY.sink
-source (dma_layout 64-bit, sys domain) ◄── rx_cdc (rfic→sys) ◄── AD9364PHY.source
+sink  (dma_layout 64-bit, sys domain)  ──► tx_cdc (sys→rfic) ──► AD9361PHY.sink
+source (dma_layout 64-bit, sys domain) ◄── rx_cdc (rfic→sys) ◄── AD9361PHY.source
 ```
 
 IQ packing in 64-bit DMA word:
@@ -344,7 +347,7 @@ AD9364 RFIC
   │  RX_FRAME (D8/C8)
   │  RX_D[5:0]+/- (Bank 15, 2.5V LVDS)
   ▼
-AD9364PHY  [cd_rfic, 245.76 MHz]
+AD9361PHY  [cd_rfic, 245.76 MHz]
   │  6× IBUFDS + IDDR (DDR de-serialise)
   │  Frame alignment + 4-cycle IQ assembly
   │  Output: valid + {IA,QA,IB,QB} 12-bit each
@@ -352,7 +355,7 @@ AD9364PHY  [cd_rfic, 245.76 MHz]
 rx_cdc  AsyncFIFO  [rfic→sys]
   │  64-bit: [QB:IB:QA:IA] sign-extended to 16-bit each
   ▼
-AD9364Core.source  [cd_sys, 125 MHz]
+AD9361RFIC.source  [cd_sys, 125 MHz]
   ▼
 pcie_dma0.sink  (LitePCIeDMA reader channel)
   │  Scatter-gather descriptor engine
@@ -371,11 +374,11 @@ pcie_dma0.source  (LitePCIeDMA writer channel)
   │  PCIe TLP reads from host RAM
   │  MSI interrupt on completion
   ▼
-AD9364Core.sink  [cd_sys, 125 MHz]
+AD9361RFIC.sink  [cd_sys, 125 MHz]
   ▼
 tx_cdc  AsyncFIFO  [sys→rfic]
   ▼
-AD9364PHY.sink  [cd_rfic, 245.76 MHz]
+AD9361PHY.sink  [cd_rfic, 245.76 MHz]
   │  4-cycle serialisation → 6-bit DDR half-words
   │  6× ODDR + OBUFDS
   ▼
@@ -385,7 +388,7 @@ AD9364 RFIC  (TX_D[5:0]+/-, TX_FRAME, FB_CLK)
 ### 5.3 USB RX Path (AD9364 → Host via USB)
 
 ```
-AD9364Core.source  [cd_sys, 125 MHz]
+AD9361RFIC.source  [cd_sys, 125 MHz]
   ▼
 usb_rx_cdc  AsyncFIFO  [sys→usb]
   ▼
@@ -406,7 +409,7 @@ usb_iq_device.v  [cd_usb, 60 MHz]
   ▼
 usb_tx_cdc  AsyncFIFO  [usb→sys]
   ▼
-AD9364Core.sink  [cd_sys, 125 MHz]  →  TX path (same as PCIe TX from here)
+AD9361RFIC.sink  [cd_sys, 125 MHz]  →  TX path (same as PCIe TX from here)
 ```
 
 ### 5.5 Control Path (CSR access)
@@ -479,32 +482,24 @@ All offsets are relative to BAR0 base / Wishbone `0x00000000`. All registers 32-
   MSI vectors:  reader done = 0,  writer done = 1
 ```
 
-### 6.3 AD9364 RFIC — `ad9364` (base CSR_BASE + 0x00)
-
-*Verified against the actual generated `build/spectra_platform/software/include/generated/csr.h`
-(2026-08-22) — this table previously stated base 0x0800, which was wrong even
-before the ad9364_reset addition; `ad9364` is CSR loc 0, i.e. base +0x00, not
-+0x0800 (that's actually `ctrl`'s base).*
+### 6.3 AD9364 RFIC — `ad9361` (base CSR_BASE + 0x00)
 
 ```
 ┌──────────────────────┬────────┬─────┬──────────────────────────────────────────────┐
 │ Register             │ Offset │ R/W │ Bit Fields                                   │
 ├──────────────────────┼────────┼─────┼──────────────────────────────────────────────┤
-│ ad9364_phy_control   │ 0x00   │ RW  │ [0] mode (0=2R2T, 1=1R1T)                    │
-│                      │        │     │ [1] loopback (1=TX→RX internal loopback)     │
-├──────────────────────┼────────┼─────┼──────────────────────────────────────────────┤
-│ ad9364_spi_control   │ 0x04   │ RW  │ [0]    start  — pulse to begin transfer      │
-│                      │        │     │ [15:8] length — transfer length in bits (24) │
-├──────────────────────┼────────┼─────┼──────────────────────────────────────────────┤
-│ ad9364_spi_status    │ 0x08   │ RO  │ [0] done — 1 when transfer complete          │
-├──────────────────────┼────────┼─────┼──────────────────────────────────────────────┤
-│ ad9364_spi_mosi      │ 0x0c   │ RW  │ [23:0] — 24-bit SPI word to transmit        │
-├──────────────────────┼────────┼─────┼──────────────────────────────────────────────┤
-│ ad9364_spi_miso      │ 0x10   │ RO  │ [23:0] — 24-bit SPI word received           │
-├──────────────────────┼────────┼─────┼──────────────────────────────────────────────┤
-│ ad9364_reset         │ 0x14   │ RW  │ [0] rst_n — self-releases once sys PLL locks │
-│                      │        │     │     (no SW needed on power-up); reads back   │
-│                      │        │     │     live pin state; SW-writable anytime after│
+│ ad9361_config        │ 0x00   │ RW  │ [0] rst_n  [1] enable  [4] txnrx  [5] en_agc │
+│                      │        │     │ defaults to 0b11; en_agc is not routed       │
+│ ad9361_ctrl          │ 0x04   │ RW  │ CTRL_IN — not routed on this board           │
+│ ad9361_stat          │ 0x08   │ RO  │ [0] BBPLL lock  [1] alert                    │
+│ ad9361_bitmode       │ 0x0c   │ RW  │ [0] 0 = 16-bit samples, 1 = 8-bit samples    │
+│ ad9361_spi_control   │ 0x10   │ RW  │ [0] start (pulse)  [15:8] length (24)        │
+│ ad9361_spi_status    │ 0x14   │ RO  │ [0] done                                     │
+│ ad9361_spi_mosi      │ 0x18   │ RW  │ [23:0] 24-bit SPI word to transmit           │
+│ ad9361_spi_miso      │ 0x1c   │ RO  │ [23:0] 24-bit SPI word received              │
+│ ad9361_phy_control   │ 0x20   │ RW  │ [0] mode (0=2R2T, 1=1R1T)  [1] loopback      │
+│ ad9361_prbs_tx       │ 0x24   │ RW  │ [0] enable PRBS on TX                        │
+│ ad9361_prbs_rx       │ 0x28   │ RO  │ [0] PRBS synced on RX                        │
 └──────────────────────┴────────┴─────┴──────────────────────────────────────────────┘
 
   SPI frame format (24-bit):

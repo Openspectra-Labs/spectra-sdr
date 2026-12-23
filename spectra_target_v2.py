@@ -5,12 +5,10 @@
 #
 
 import os
+import sys
 import argparse
-import math
 
 from migen import *
-from migen.genlib.cdc import MultiReg
-from migen.genlib.resetsync import AsyncResetSynchronizer
 
 from spectra_platform import Platform, DEVICES
 
@@ -34,409 +32,33 @@ from litepcie.frontend.wishbone import LitePCIeWishboneMaster
 from litepcie.common import dma_layout
 from litepcie.software import generate_litepcie_software
 
+# LiteX-M2SDR (fetched by setup_deps.sh / make deps)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "litex_m2sdr"))
+from litex_m2sdr.gateware.ad9361.core import AD9361RFIC
+
 from litex.soc.cores.icap import ICAP
 from litex.soc.cores.xadc import XADC
 from litex.soc.cores.dna  import DNA
 
 
-# ========================= AD9364 SPI Master =========================
+# ========================= RFIC Pads =========================
 
-class AD9364SPIMaster(LiteXModule):
-    def __init__(self, pads, data_width=24, clk_divider=8):
-        self._control = CSRStorage(fields=[
-            CSRField("start",  size=1, offset=0, pulse=True),
-            CSRField("length", size=8, offset=8, reset=24)
-        ])
-        self._status = CSRStatus(fields=[CSRField("done", size=1, offset=0)])
-        self._mosi = CSRStorage(data_width)
-        self._miso = CSRStatus(data_width)
+class RFICPads:
+    """
+    Presents our ``ad9364_rfic`` pads with the names AD9361RFIC expects.
 
-        start  = self._control.fields.start
-        length = self._control.fields.length
-        done   = self._status.fields.done
-
-        chip_select = Signal()
-        shift       = Signal()
-        clk_count   = Signal(int(math.log2(clk_divider)) + 1)
-        clk_set     = Signal()
-        clk_clr     = Signal()
-
-        self.sync += [
-            clk_count.eq(clk_count + 1),
-            If(clk_set, pads.clk.eq(chip_select)),
-            If(clk_clr, pads.clk.eq(0), clk_count.eq(0)),
-        ]
-        self.comb += [
-            clk_set.eq(clk_count == (clk_divider // 2 - 1)),
-            clk_clr.eq(clk_count == (clk_divider - 1)),
-        ]
-
-        cnt = Signal(8)
-        self.fsm = fsm = FSM(reset_state="IDLE")
-        fsm.act("IDLE",
-            If(start, NextState("WAIT_CLK")),
-            done.eq(1),
-            NextValue(cnt, 0),
-        )
-        fsm.act("WAIT_CLK",
-            If(clk_clr, NextState("SHIFT")),
-        )
-        fsm.act("SHIFT",
-            If(cnt == length,
-                NextState("END")
-            ).Else(
-                NextValue(cnt, cnt + clk_clr)
-            ),
-            chip_select.eq(1),
-            shift.eq(1),
-        )
-        fsm.act("END",
-            If(clk_set, NextState("IDLE")),
-            shift.eq(1),
-        )
-
-        self.comb += pads.cs_n.eq(~chip_select)
-
-        mosi_shift = Signal(data_width)
-        miso_shift = Signal(data_width)
-        self.sync += [
-            If(start,              mosi_shift.eq(self._mosi.storage)),
-            If(clk_clr & shift,    mosi_shift.eq(Cat(Signal(), mosi_shift[:-1]))),
-            If(clk_set,            pads.mosi.eq(mosi_shift[-1])),
-            If(clk_set & shift,    miso_shift.eq(Cat(pads.miso, miso_shift[:-1]))),
-        ]
-        self.comb += self._miso.status.eq(miso_shift)
-
-
-# ========================= AD9364 PHY =========================
-
-AD9361PHY_2R2T_MODE = 0
-AD9361PHY_1R1T_MODE = 1
-
-def phy_layout():
-    return stream.EndpointDescription([
-        ("ia", 12), ("qa", 12),
-        ("ib", 12), ("qb", 12),
-    ])
-
-
-class AD9364PHY(LiteXModule):
+    EN_AGC and CTRL_IN aren't routed to the FPGA on this board, so they end in
+    unconnected signals. Only CTRL_OUT[1:0] are routed: stat[0] is the BBPLL
+    lock indicator, stat[1] the alert.
+    """
     def __init__(self, pads):
-        self.sink    = sink   = stream.Endpoint(phy_layout())
-        self.source  = source = stream.Endpoint(phy_layout())
-        self.control = CSRStorage(fields=[
-            CSRField("mode", size=1, offset=0, values=[
-                ("``0b0``", "2R2T mode (8-way interleaving)"),
-                ("``0b1``", "1R1T mode (4-way interleaving)"),
-            ]),
-            CSRField("loopback", size=1, offset=1, values=[
-                ("``0b0``", "Normal operation"),
-                ("``0b1``", "Loopback TX to RX internally"),
-            ]),
-        ])
+        self._pads  = pads
+        self.en_agc = Signal()
+        self.ctrl   = Signal(4)
+        self.stat   = Cat(pads.lock_detect, pads.alert)
 
-        # Control signals (CDC sys → rfic)
-        mode     = Signal()
-        loopback = Signal()
-        self.specials += [
-            MultiReg(self.control.fields.mode,     mode,     odomain="rfic"),
-            MultiReg(self.control.fields.loopback, loopback, odomain="rfic"),
-        ]
-
-        # ---- RX PHY ----
-
-        # DATA_CLK → rfic clock domain via IBUFDS + BUFG
-        rx_clk_ibufds = Signal()
-        self.specials += [
-            Instance("IBUFDS",
-                i_I  = pads.rx_clk_p,
-                i_IB = pads.rx_clk_n,
-                o_O  = rx_clk_ibufds,
-            ),
-            Instance("BUFG",
-                i_I = rx_clk_ibufds,
-                o_O = ClockSignal("rfic"),
-            ),
-            AsyncResetSynchronizer(ClockDomain("rfic"), ResetSignal("sys")),
-        ]
-
-        # RX_FRAME via IBUFDS + IDDR
-        rx_frame_ibufds = Signal()
-        rx_frame        = Signal()
-        self.specials += [
-            Instance("IBUFDS",
-                i_I  = pads.rx_frame_p,
-                i_IB = pads.rx_frame_n,
-                o_O  = rx_frame_ibufds,
-            ),
-            Instance("IDDR",
-                p_DDR_CLK_EDGE = "SAME_EDGE_PIPELINED",
-                i_C  = ClockSignal("rfic"),
-                i_CE = 1, i_S = 0, i_R = 0,
-                i_D  = rx_frame_ibufds,
-                o_Q1 = rx_frame,
-                o_Q2 = Open(),
-            ),
-        ]
-
-        # RX frame counter — reset to 1 on RX_FRAME rising edge
-        rx_count   = Signal(2)
-        rx_frame_d = Signal()
-        self.sync.rfic += [
-            rx_frame_d.eq(rx_frame),
-            rx_count.eq(rx_count + 1),
-            If(rx_frame & ~rx_frame_d,
-                Case(mode, {
-                    AD9361PHY_1R1T_MODE: rx_count[0].eq(1),
-                    AD9361PHY_2R2T_MODE: rx_count   .eq(1),
-                })
-            ),
-        ]
-
-        # RX data lanes: 6× IBUFDS + IDDR → half-word I (rising) / Q (falling)
-        rx_data_ibufds = Signal(6)
-        rx_data_half_i = Signal(6)
-        rx_data_half_q = Signal(6)
-        for i in range(6):
-            self.specials += [
-                Instance("IBUFDS",
-                    i_I  = pads.rx_data_p[i],
-                    i_IB = pads.rx_data_n[i],
-                    o_O  = rx_data_ibufds[i],
-                ),
-                Instance("IDDR",
-                    p_DDR_CLK_EDGE = "SAME_EDGE_PIPELINED",
-                    i_C  = ClockSignal("rfic"),
-                    i_CE = 1, i_S = 0, i_R = 0,
-                    i_D  = rx_data_ibufds[i],
-                    o_Q1 = rx_data_half_i[i],
-                    o_Q2 = rx_data_half_q[i],
-                ),
-            ]
-
-        # Assemble 12-bit I/Q words: single sync block, shift trick builds MSB/LSB correctly
-        # count[1]==0 → IA/QA (cycles 0,1), count[1]==1 → IB/QB (cycles 2,3)
-        # Each cycle: new 6-bit half → [0:6], previous [0:6] promoted → [6:12]
-        rx_data_ia = Signal(12)
-        rx_data_qa = Signal(12)
-        rx_data_ib = Signal(12)
-        rx_data_qb = Signal(12)
-        self.sync.rfic += [
-            Case(rx_count[1], {
-                0b0: [
-                    rx_data_ia[0: 6].eq(rx_data_half_i),
-                    rx_data_ia[6:12].eq(rx_data_ia[0:6]),
-                    rx_data_qa[0: 6].eq(rx_data_half_q),
-                    rx_data_qa[6:12].eq(rx_data_qa[0:6]),
-                ],
-                0b1: [
-                    rx_data_ib[0: 6].eq(rx_data_half_i),
-                    rx_data_ib[6:12].eq(rx_data_ib[0:6]),
-                    rx_data_qb[0: 6].eq(rx_data_half_q),
-                    rx_data_qb[6:12].eq(rx_data_qb[0:6]),
-                ],
-            }),
-        ]
-
-        # Output valid one cycle after rx_count==3 so all words are fully assembled
-        self.sync.rfic += [
-            source.valid.eq(0),
-            If(rx_count == 0,
-                source.valid.eq(1),
-                source.ia.eq(rx_data_ia),
-                source.qa.eq(rx_data_qa),
-                source.ib.eq(rx_data_ib),
-                source.qb.eq(rx_data_qb),
-            ),
-        ]
-
-        # TX → RX loopback (bypasses PHY when enabled)
-        self.sync.rfic += [
-            If(loopback,
-                source.valid.eq(sink.valid & sink.ready),
-                source.ia.eq(sink.ia),
-                source.qa.eq(sink.qa),
-                source.ib.eq(sink.ib),
-                source.qb.eq(sink.qb),
-            ),
-        ]
-
-        # ---- TX PHY ----
-
-        # Accept new sample every 4 rfic clocks
-        tx_count = Signal(2)
-        self.sync.rfic += tx_count.eq(tx_count + 1)
-        self.comb += sink.ready.eq(tx_count == 0)
-
-        # Latch TX samples; zero-fill when invalid to avoid spurs
-        tx_data_ia = Signal(12)
-        tx_data_qa = Signal(12)
-        tx_data_ib = Signal(12)
-        tx_data_qb = Signal(12)
-        self.sync.rfic += [
-            If(sink.ready,
-                tx_data_ia.eq(0), tx_data_qa.eq(0),
-                tx_data_ib.eq(0), tx_data_qb.eq(0),
-                If(sink.valid,
-                    tx_data_ia.eq(sink.ia), tx_data_qa.eq(sink.qa),
-                    tx_data_ib.eq(sink.ib), tx_data_qb.eq(sink.qb),
-                ),
-            ),
-        ]
-
-        # FB_CLK output: ODDR toggling 1/0 + OBUFDS
-        tx_clk_oddr = Signal()
-        self.specials += [
-            Instance("ODDR",
-                p_DDR_CLK_EDGE = "SAME_EDGE",
-                i_C  = ClockSignal("rfic"),
-                i_CE = 1, i_S = 0, i_R = 0,
-                i_D1 = 1, i_D2 = 0,
-                o_Q  = tx_clk_oddr,
-            ),
-            Instance("OBUFDS",
-                i_I  = tx_clk_oddr,
-                o_O  = pads.tx_clk_p,
-                o_OB = pads.tx_clk_n,
-            ),
-        ]
-
-        # TX_FRAME: correct interleaving pattern for 1R1T and 2R2T
-        tx_frame     = Signal()
-        tx_frame_ddr = Signal()
-        self.comb += [
-            If(mode == AD9361PHY_1R1T_MODE,
-                Case(tx_count, {  # 4-way: frame toggles every cycle
-                    0b00: tx_frame.eq(1),
-                    0b01: tx_frame.eq(0),
-                    0b10: tx_frame.eq(1),
-                    0b11: tx_frame.eq(0),
-                }),
-            ).Else(              # 2R2T: frame high for cycles 0,1 then low for 2,3
-                Case(tx_count, {
-                    0b00: tx_frame.eq(1),
-                    0b01: tx_frame.eq(1),
-                    0b10: tx_frame.eq(0),
-                    0b11: tx_frame.eq(0),
-                }),
-            ),
-        ]
-        self.specials += [
-            Instance("ODDR",
-                p_DDR_CLK_EDGE = "SAME_EDGE",
-                i_C  = ClockSignal("rfic"),
-                i_CE = 1, i_S = 0, i_R = 0,
-                i_D1 = tx_frame, i_D2 = tx_frame,
-                o_Q  = tx_frame_ddr,
-            ),
-            Instance("OBUFDS",
-                i_I  = tx_frame_ddr,
-                o_O  = pads.tx_frame_p,
-                o_OB = pads.tx_frame_n,
-            ),
-        ]
-
-        # TX data lanes: mux 6-bit MSB/LSB halves of I/Q onto 6 LVDS pairs via ODDR
-        tx_data_half_i = Signal(6)
-        tx_data_half_q = Signal(6)
-        tx_data_obufds = Signal(6)
-        self.comb += [
-            Case(tx_count, {
-                0b00: [tx_data_half_i.eq(tx_data_ia[6:12]), tx_data_half_q.eq(tx_data_qa[6:12])],
-                0b01: [tx_data_half_i.eq(tx_data_ia[0: 6]), tx_data_half_q.eq(tx_data_qa[0: 6])],
-                0b10: [tx_data_half_i.eq(tx_data_ib[6:12]), tx_data_half_q.eq(tx_data_qb[6:12])],
-                0b11: [tx_data_half_i.eq(tx_data_ib[0: 6]), tx_data_half_q.eq(tx_data_qb[0: 6])],
-            }),
-        ]
-        for i in range(6):
-            self.specials += [
-                Instance("ODDR",
-                    p_DDR_CLK_EDGE = "SAME_EDGE",
-                    i_C  = ClockSignal("rfic"),
-                    i_CE = 1, i_S = 0, i_R = 0,
-                    i_D1 = tx_data_half_i[i],
-                    i_D2 = tx_data_half_q[i],
-                    o_Q  = tx_data_obufds[i],
-                ),
-                Instance("OBUFDS",
-                    i_I  = tx_data_obufds[i],
-                    o_O  = pads.tx_data_p[i],
-                    o_OB = pads.tx_data_n[i],
-                ),
-            ]
-
-
-# ========================= AD9364 Core =========================
-
-def _sign_extend(s, dw):
-    return Cat(s, Replicate(s[-1], dw - len(s)))
-
-
-class AD9364Core(LiteXModule):
-    def __init__(self, rfic_pads, spi_pads):
-        self.sink   = stream.Endpoint(dma_layout(64))
-        self.source = stream.Endpoint(dma_layout(64))
-
-        self.phy = AD9364PHY(rfic_pads)
-        self.spi = AD9364SPIMaster(spi_pads)
-
-        # Clock domain crossings: sys <-> rfic
-        self.tx_cdc = stream.ClockDomainCrossing(
-            layout=dma_layout(64), cd_from="sys", cd_to="rfic")
-        self.rx_cdc = stream.ClockDomainCrossing(
-            layout=dma_layout(64), cd_from="rfic", cd_to="sys")
-
-        # AD9364 reset control (ad9364_reset CSR).
-        # rst_n is held low (RESETB asserted) while sys is settling (PLL not
-        # yet locked on the 40MHz TCXO). The instant sys comes out of reset,
-        # it self-releases once, with no software involvement. After that,
-        # it's a plain read/write bit: reads always reflect the live pin
-        # state, and software can assert/release it again at any time
-        # without a full FPGA reconfigure — see reset_ad9364() in
-        # scripts/ad9364_init.py.
-        self.reset = CSR()
-
-        rst_n_r = Signal(reset=0)  # drives the physical pin directly
-        sw_ctrl = Signal(reset=0)  # sticky: has software ever written this bit?
-
-        self.sync += [
-            If(ResetSignal("sys"),
-                rst_n_r.eq(0),
-                sw_ctrl.eq(0),
-            ).Elif(self.reset.re,
-                rst_n_r.eq(self.reset.r),  # software wrote — it owns the bit now
-                sw_ctrl.eq(1),
-            ).Elif(~sw_ctrl,
-                rst_n_r.eq(1),              # auto-release, once, before software ever writes
-            )
-            # else: software already owns it, no new write this cycle -> hold.
-        ]
-
-        self.comb += [
-            self.reset.w.eq(rst_n_r),  # readback always mirrors the live pin state
-            rfic_pads.rst_n.eq(rst_n_r),
-            rfic_pads.enable.eq(1),                    # keep chip enabled.
-            rfic_pads.txnrx.eq(0),                     # 0 = FDD mode (TX and RX simultaneous).
-        ]
-
-        self.comb += [
-            # Host → AD9364 (TX path: sys → rfic)
-            self.sink.connect(self.tx_cdc.sink),
-            self.tx_cdc.source.ready.eq(self.phy.sink.ready),
-            self.phy.sink.valid.eq(self.tx_cdc.source.valid),
-            self.phy.sink.ia.eq(self.tx_cdc.source.data[ 0:12]),
-            self.phy.sink.qa.eq(self.tx_cdc.source.data[16:28]),
-            self.phy.sink.ib.eq(self.tx_cdc.source.data[32:44]),
-            self.phy.sink.qb.eq(self.tx_cdc.source.data[48:60]),
-
-            # AD9364 → Host (RX path: rfic → sys, sign-extend 12→16 bit)
-            self.rx_cdc.sink.valid.eq(self.phy.source.valid),
-            self.rx_cdc.sink.data[ 0:16].eq(_sign_extend(self.phy.source.ia, 16)),
-            self.rx_cdc.sink.data[16:32].eq(_sign_extend(self.phy.source.qa, 16)),
-            self.rx_cdc.sink.data[32:48].eq(_sign_extend(self.phy.source.ib, 16)),
-            self.rx_cdc.sink.data[48:64].eq(_sign_extend(self.phy.source.qb, 16)),
-            self.rx_cdc.source.connect(self.source),
-        ]
+    def __getattr__(self, name):
+        return getattr(self._pads, name)
 
 
 # ========================= USB Wishbone Bridge =========================
@@ -587,7 +209,6 @@ class _CRG(Module):
     def __init__(self, platform, sys_clk_freq, ulpi_pads):
         self.rst = Signal()
         self.clock_domains.cd_sys    = ClockDomain()
-        self.clock_domains.cd_rfic   = ClockDomain()
         self.clock_domains.cd_idelay = ClockDomain()
         self.clock_domains.cd_usb    = ClockDomain()
 
@@ -604,7 +225,7 @@ class _CRG(Module):
         self.specials += Instance("BUFG", i_I=ulpi_pads.clk, o_O=ClockSignal("usb"))
         platform.add_period_constraint(ulpi_pads.clk, 1e9 / 60e6)
 
-        # cd_rfic is driven by AD9364 DATA_CLK via IBUFDS→BUFG in AD9364PHY
+        # cd_rfic is driven by AD9364 DATA_CLK via IBUFDS→BUFG in AD9361PHY
 
 
 # ========================= BaseSoC =========================
@@ -669,12 +290,18 @@ class BaseSoC(SoCCore):
         # LiteX's CSRBankArray during finalize() — no explicit add_csr() needed
         # (SoCCore.add_csr(name) was removed from this LiteX version).
 
-        # AD9364 RFIC
-        self.submodules.ad9364 = AD9364Core(
-            platform.request("ad9364_rfic"),
-            platform.request("ad9364_spi"),
+        # AD9364 RFIC, driven by LiteX-M2SDR's AD9361 core (same digital interface;
+        # the AD9364 is the 1T1R version, so select 1R1T in ad9361_phy_control).
+        self.submodules.ad9361 = AD9361RFIC(
+            rfic_pads    = RFICPads(platform.request("ad9364_rfic")),
+            spi_pads     = platform.request("ad9364_spi"),
+            sys_clk_freq = sys_clk_freq,
         )
-        # Same as above: CSRs on ad9364 are auto-discovered, no add_csr() needed.
+        self.ad9361.add_prbs()
+        # Default to rst_n=1, enable=1: RESETB is held low while sys is in reset and
+        # releases by itself once the PLL locks, without software.
+        self.ad9361._config.storage.reset = Constant(0b11, len(self.ad9361._config.storage))
+        # Same as above: CSRs on ad9361 are auto-discovered, no add_csr() needed.
 
         # USB IQ Device (USB3320 ULPI → LUNA-generated Verilog)
         # CDC FIFOs bridge sys (125 MHz) ↔ usb (60 MHz) domains.
@@ -759,12 +386,12 @@ class BaseSoC(SoCCore):
         pcie_link_up = self.pcie_phy._link_status.fields.status
         self.comb += [
             If(pcie_link_up,
-                self.pcie_dma0.source.connect(self.ad9364.sink),   # PCIe → RFIC (TX)
-                self.ad9364.source.connect(self.pcie_dma0.sink),   # RFIC → PCIe (RX)
+                self.pcie_dma0.source.connect(self.ad9361.sink),   # PCIe → RFIC (TX)
+                self.ad9361.source.connect(self.pcie_dma0.sink),   # RFIC → PCIe (RX)
                 usb_tx_cdc.source.ready.eq(0),                     # hold USB TX off
             ).Else(
-                usb_tx_cdc.source.connect(self.ad9364.sink),       # USB → RFIC (TX)
-                self.ad9364.source.connect(self.usb_rx_fifo.sink), # RFIC → USB (RX)
+                usb_tx_cdc.source.connect(self.ad9361.sink),       # USB → RFIC (TX)
+                self.ad9361.source.connect(self.usb_rx_fifo.sink), # RFIC → USB (RX)
                 self.pcie_dma0.source.ready.eq(0),                 # hold PCIe reader off
             ),
         ]

@@ -35,23 +35,23 @@ import argparse
 def spi_read(bus, addr):
     """Read one byte from AD9364 register at addr."""
     mosi_val = (1 << 23) | ((addr & 0x1FFF) << 8)
-    bus.regs.ad9364_spi_mosi.write(mosi_val)
-    bus.regs.ad9364_spi_control.write((24 << 8) | 1)
+    bus.regs.ad9361_spi_mosi.write(mosi_val)
+    bus.regs.ad9361_spi_control.write((24 << 8) | 1)
     timeout = time.time() + 0.5
-    while not (bus.regs.ad9364_spi_status.read() & 1):
+    while not (bus.regs.ad9361_spi_status.read() & 1):
         if time.time() > timeout:
             raise TimeoutError(f"SPI read timeout at addr 0x{addr:03X}")
         time.sleep(0.001)
-    return bus.regs.ad9364_spi_miso.read() & 0xFF
+    return bus.regs.ad9361_spi_miso.read() & 0xFF
 
 
 def spi_write(bus, addr, data):
     """Write one byte to AD9364 register at addr."""
     mosi_val = (0 << 23) | ((addr & 0x1FFF) << 8) | (data & 0xFF)
-    bus.regs.ad9364_spi_mosi.write(mosi_val)
-    bus.regs.ad9364_spi_control.write((24 << 8) | 1)
+    bus.regs.ad9361_spi_mosi.write(mosi_val)
+    bus.regs.ad9361_spi_control.write((24 << 8) | 1)
     timeout = time.time() + 0.5
-    while not (bus.regs.ad9364_spi_status.read() & 1):
+    while not (bus.regs.ad9361_spi_status.read() & 1):
         if time.time() > timeout:
             raise TimeoutError(f"SPI write timeout at addr 0x{addr:03X}")
         time.sleep(0.001)
@@ -148,15 +148,14 @@ def check(label, condition, detail=""):
 def reset_ad9364(bus):
     """Hard reset the AD9364 by toggling FPGA pin C14 (RESETB) via CSR.
 
-    ad9364_reset is a dedicated register (see spectra_target_v2.py's
-    AD9364Core): it self-releases once the sys PLL locks, with no software
-    involvement, and reads back the live pin state at all times. This
-    function just drives an explicit reset pulse on top of that.
+    rst_n is bit 0 of ad9361_config. It defaults to 1, so RESETB releases by
+    itself once the sys PLL locks, with no software involvement. This function
+    just drives an explicit reset pulse on top of that.
     """
     step("Asserting AD9364 reset...")
-    bus.regs.ad9364_reset.write(0)   # rst_n = 0 (RESETB low)
+    bus.regs.ad9361_config.write(0b10)   # rst_n = 0 (RESETB low), enable = 1
     time.sleep(0.01)
-    bus.regs.ad9364_reset.write(1)   # rst_n = 1 (RESETB high)
+    bus.regs.ad9361_config.write(0b11)   # rst_n = 1 (RESETB high), enable = 1
     time.sleep(0.05)                           # wait for boot
 
 

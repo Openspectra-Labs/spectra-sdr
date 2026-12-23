@@ -3,6 +3,10 @@
 #
 # Spectra SDR - LiteX Target (CPU-less PCIe DMA <-> AD9364)
 #
+# AD9364SPIMaster and AD9364PHY are adapted from LiteX-M2SDR (gateware/ad9361).
+# Copyright (c) 2024-2026 Enjoy-Digital <enjoy-digital.fr>
+# SPDX-License-Identifier: BSD-2-Clause (see THIRD_PARTY_NOTICES.md)
+#
 
 import os
 import argparse
@@ -261,10 +265,11 @@ class AD9364PHY(LiteXModule):
 
         # ---- TX PHY ----
 
-        # Accept new sample every 4 rfic clocks
+        # Accept new sample every 4 rfic clocks, just before tx_count wraps to 0 so
+        # that the IA/QA MSBs sent at count 0 come from the same sample as the rest.
         tx_count = Signal(2)
         self.sync.rfic += tx_count.eq(tx_count + 1)
-        self.comb += sink.ready.eq(tx_count == 0)
+        self.comb += sink.ready.eq(tx_count == 3)
 
         # Latch TX samples; zero-fill when invalid to avoid spurs
         tx_data_ia = Signal(12)

@@ -101,7 +101,7 @@ The sequence configures approximately 300 internal registers in the correct orde
 
 ```
 Step 1:  Assert / deassert reset
-         → FPGA CSR: ad9364_reset = 0, then 1
+         → FPGA CSR: ad9361_config = 0b10, then 0b11 (bit 0 = rst_n)
            (drives FPGA pin C14 / AD9364 RESETB; self-releases once the sys
            PLL locks even without this step, but reset_ad9364() in
            scripts/ad9364_init.py drives an explicit pulse anyway)
@@ -130,18 +130,23 @@ Step 8:  Enable Rx path, enable Tx path
 
 The FPGA exposes the AD9364 SPI master as LiteX CSR registers:
 
-Addresses below are `ad9364` bank base (`CSR_BASE + 0x00` — `ad9364` is CSR
-loc 0, first-declared bank) + offset, verified against the actual generated
-`build/spectra_platform/software/include/generated/csr.h` (2026-08-22).
+The radio interface is LiteX-M2SDR's `AD9361RFIC` core, so the bank is named
+`ad9361` (the AD9364 has the same digital interface). It is at `CSR_BASE + 0x00`:
 
-| CSR Register | Address | Width | Description |
+| CSR Register | Address | Access | Description |
 |---|---|---|---|
-| `ad9364_phy_control` | `CSR_BASE + 0x00` | 32-bit RW | `[0]` = mode, `[1]` = loopback |
-| `ad9364_spi_control` | `CSR_BASE + 0x04` | 32-bit RW | `[7:0]` = start (pulse), `[15:8]` = transfer length in bits |
-| `ad9364_spi_status` | `CSR_BASE + 0x08` | 32-bit RO | `[0]` = done flag |
-| `ad9364_spi_mosi` | `CSR_BASE + 0x0C` | 32-bit RW | 24-bit SPI word to transmit |
-| `ad9364_spi_miso` | `CSR_BASE + 0x10` | 32-bit RO | 24-bit SPI word received |
-| `ad9364_reset` | `CSR_BASE + 0x14` | 1-bit RW | `rst_n` — self-releases on sys PLL lock; reads back live pin state; software-writable anytime after |
+| `ad9361_config` | `CSR_BASE + 0x00` | RW | `[0]` = rst_n, `[1]` = enable, `[4]` = txnrx. Defaults to `0b11`, so reset releases by itself on sys PLL lock |
+| `ad9361_stat` | `CSR_BASE + 0x08` | RO | `[0]` = CTRL_OUT0 (BBPLL lock), `[1]` = CTRL_OUT1 (alert) |
+| `ad9361_bitmode` | `CSR_BASE + 0x0C` | RW | `[0]` = 0: 16-bit samples, 1: 8-bit samples (half the host bandwidth) |
+| `ad9361_spi_control` | `CSR_BASE + 0x10` | RW | `[0]` = start (pulse), `[15:8]` = transfer length in bits |
+| `ad9361_spi_status` | `CSR_BASE + 0x14` | RO | `[0]` = done flag |
+| `ad9361_spi_mosi` | `CSR_BASE + 0x18` | RW | 24-bit SPI word to transmit |
+| `ad9361_spi_miso` | `CSR_BASE + 0x1C` | RO | 24-bit SPI word received |
+| `ad9361_phy_control` | `CSR_BASE + 0x20` | RW | `[0]` = mode (0 = 2R2T, 1 = 1R1T; use 1R1T with the AD9364), `[1]` = loopback |
+| `ad9361_prbs_tx` | `CSR_BASE + 0x24` | RW | `[0]` = send PRBS on TX |
+| `ad9361_prbs_rx` | `CSR_BASE + 0x28` | RO | `[0]` = PRBS received without errors |
+
+`ad9361_ctrl` (`+0x04`) has no effect: CTRL_IN isn't routed to the FPGA.
 
 **AD9364 SPI frame format (24-bit):**
 
@@ -156,11 +161,11 @@ Bits 7-0:   Data byte
 
 ```python
 mosi = (1 << 23) | (0x037 << 8)   # R=1, addr=0x037, data=0
-bus.regs.ad9364_spi_mosi.write(mosi)
-bus.regs.ad9364_spi_control.write((24 << 8) | 1)   # length=24, start=1
-while not (bus.regs.ad9364_spi_status.read() & 1):  # wait for done
+bus.regs.ad9361_spi_mosi.write(mosi)
+bus.regs.ad9361_spi_control.write((24 << 8) | 1)   # length=24, start=1
+while not (bus.regs.ad9361_spi_status.read() & 1):  # wait for done
     pass
-chip_id = bus.regs.ad9364_spi_miso.read() & 0xFF    # should be 0x0A
+chip_id = bus.regs.ad9361_spi_miso.read() & 0xFF    # should be 0x0A
 ```
 
 ---
@@ -186,7 +191,7 @@ The no-OS library calls four platform primitives that you implement as wrappers
 around the FPGA CSR registers:
 
 ```c
-// spi_write_and_read() — implement using ad9364_spi_* CSRs
+// spi_write_and_read() — implement using ad9361_spi_* CSRs
 int32_t spi_write_and_read(struct spi_device *dev,
                             uint8_t *data, uint16_t bytes_number)
 {
@@ -194,10 +199,10 @@ int32_t spi_write_and_read(struct spi_device *dev,
     for (int i = 0; i < bytes_number; i++)
         mosi = (mosi << 8) | data[i];
 
-    litepcie_csr_write(AD9364_SPI_MOSI, mosi);
-    litepcie_csr_write(AD9364_SPI_CONTROL, (bytes_number * 8) << 8 | 1);
-    while (!(litepcie_csr_read(AD9364_SPI_STATUS) & 1));  // wait done
-    uint32_t miso = litepcie_csr_read(AD9364_SPI_MISO);
+    litepcie_csr_write(AD9361_SPI_MOSI, mosi);
+    litepcie_csr_write(AD9361_SPI_CONTROL, (bytes_number * 8) << 8 | 1);
+    while (!(litepcie_csr_read(AD9361_SPI_STATUS) & 1));  // wait done
+    uint32_t miso = litepcie_csr_read(AD9361_SPI_MISO);
     for (int i = bytes_number - 1; i >= 0; i--) {
         data[i] = miso & 0xFF;
         miso >>= 8;
@@ -208,10 +213,9 @@ int32_t spi_write_and_read(struct spi_device *dev,
 // udelay() — use nanosleep or usleep
 void udelay(uint32_t usecs) { usleep(usecs); }
 
-// gpio_set_value() — drive rst_n via the ad9364_reset CSR; enable/txnrx are
-// hardwired (see AD9364Core), no GPIO mapping needed for those.
+// gpio_set_value() — drive rst_n via ad9361_config[0]; keep enable (bit 1) set.
 void gpio_set_value(struct gpio_device *dev, uint8_t gpio, uint8_t val) {
-    // map "rst_n" gpio to the ad9364_reset CSR
+    // map "rst_n" gpio to ad9361_config[0]
 }
 ```
 
@@ -264,7 +268,7 @@ Application (GNU Radio, custom)
        ↓
   litepcie CSR bridge   (/dev/litepcie0, ioctl)
        ↓
-  FPGA SPI master       (ad9364_spi_* CSRs)
+  FPGA SPI master       (ad9361_spi_* CSRs)
        ↓
   AD9364 RFIC           (via 4-wire SPI)
 ```
