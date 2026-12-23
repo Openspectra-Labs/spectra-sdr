@@ -541,6 +541,46 @@ class USBWishboneBridge(LiteXModule):
         )
 
 
+# ========================= USB RX FIFO =========================
+
+class USBRXFIFO(LiteXModule):
+    """
+    Elastic buffer for the IQ RX → USB path.
+
+    The RFIC cannot be paused, while USB only drains when the host polls EP1.
+    This absorbs the gaps between host reads. The sink is always ready: when
+    the FIFO is full, incoming 64-bit words are dropped whole (so I/Q and
+    channel alignment is preserved) and counted in ``overflows``.
+    """
+    def __init__(self, depth=32768, data_width=64):
+        self.sink   = stream.Endpoint(dma_layout(data_width))
+        self.source = stream.Endpoint(dma_layout(data_width))
+
+        self.control = CSRStorage(fields=[
+            CSRField("clear", size=1, offset=0, pulse=True,
+                description="Flush the FIFO and reset ``overflows``. Write 1 before starting a stream."),
+        ])
+        self.overflows = CSRStatus(32, description="64-bit words dropped because the FIFO was full (saturating).")
+
+        # # #
+
+        clear = self.control.fields.clear
+
+        self.fifo = fifo = ResetInserter()(
+            stream.SyncFIFO(dma_layout(data_width), depth//(data_width//8), buffered=True))
+        self.comb += [
+            fifo.reset.eq(clear),
+            self.sink.connect(fifo.sink, omit={"ready"}),
+            self.sink.ready.eq(1),
+            fifo.source.connect(self.source),
+        ]
+        self.sync += If(clear,
+            self.overflows.status.eq(0)
+        ).Elif(self.sink.valid & ~fifo.sink.ready & (self.overflows.status != 2**32 - 1),
+            self.overflows.status.eq(self.overflows.status + 1)
+        )
+
+
 # ========================= CRG =========================
 
 class _CRG(Module):
@@ -646,6 +686,12 @@ class BaseSoC(SoCCore):
         usb_tx_cdc = stream.ClockDomainCrossing(dma_layout(64), cd_from="usb", cd_to="sys")
         self.submodules += usb_rx_cdc, usb_tx_cdc
 
+        # 32 KB RX buffer (~1.6 ms at 5 MSPS) ahead of the USB CDC. CSR location is
+        # pinned so the addresses of the existing banks don't move.
+        self.csr.add("usb_rx_fifo", n=13)
+        self.usb_rx_fifo = USBRXFIFO(depth=32768)
+        self.comb += self.usb_rx_fifo.source.connect(usb_rx_cdc.sink)
+
         # EP3 command/response CDC — usb_cmd_cdc.source and usb_resp_cdc.sink
         # are both in sys domain, feeding/fed by USBWishboneBridge below.
         usb_cmd_cdc  = stream.ClockDomainCrossing(usb_cmd_layout(),  cd_from="usb", cd_to="sys")
@@ -718,7 +764,7 @@ class BaseSoC(SoCCore):
                 usb_tx_cdc.source.ready.eq(0),                     # hold USB TX off
             ).Else(
                 usb_tx_cdc.source.connect(self.ad9364.sink),       # USB → RFIC (TX)
-                self.ad9364.source.connect(usb_rx_cdc.sink),       # RFIC → USB (RX)
+                self.ad9364.source.connect(self.usb_rx_fifo.sink), # RFIC → USB (RX)
                 self.pcie_dma0.source.ready.eq(0),                 # hold PCIe reader off
             ),
         ]
