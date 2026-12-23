@@ -1,4 +1,62 @@
-# FPGA Resource Utilization Comparison
+# FPGA Resource Utilization
+
+## Current design (2026-12-23)
+
+`spectra_target_v2.py` with LiteX-M2SDR's AD9361 core and the 32 KB USB RX FIFO.
+Speed grade -2, CSG325, Vivado 2025.2. Reproduce with
+`python3 spectra_target_v2.py --device <device> --build`.
+
+| Resource (post-place) | XC7A25T | XC7A35T | XC7A50T |
+|---|---|---|---|
+| Slice LUTs | 6,101 / 14,600 = **41.8%** | 6,089 / 20,800 = **29.3%** | 6,089 / 32,600 = **18.7%** |
+| Registers | 6,761 / 29,200 = 23.2% | 6,761 / 41,600 = 16.3% | 6,761 / 65,200 = 10.4% |
+| Block RAM tiles | 35.5 / 45 = **78.9%** | 35.5 / 50 = **71.0%** | 35.5 / 75 = **47.3%** |
+| DSP | 0 / 80 | 0 / 90 | 0 / 120 |
+| Bonded IOB | 71 / 150 = 47.3% | 71 / 150 = 47.3% | 71 / 150 = 47.3% |
+| BUFGCTRL | 12 / 32 = 37.5% | 12 / 32 = 37.5% | 12 / 32 = 37.5% |
+| MMCM / PLL | 1 / 3, 1 / 3 | 1 / 5, 1 / 5 | 1 / 5, 1 / 5 |
+| GTPE2_CHANNEL | 2 / 4 | 2 / 4 | 2 / 4 |
+| PCIE_2_1 | 1 / 1 | 1 / 1 | 1 / 1 |
+
+| Timing (post-route) | XC7A25T | XC7A35T | XC7A50T |
+|---|---|---|---|
+| Setup slack (WNS) | +0.186 ns | +0.023 ns | +0.023 ns |
+| Hold slack (WHS) | +0.044 ns | +0.016 ns | +0.016 ns |
+| Pulse width slack (WPWS) | -0.002 ns | -0.016 ns | -0.016 ns |
+
+- The 35T and 50T results are identical: Vivado produced the same placement for
+  both.
+- **Setup margin is thin on the 35T and 50T.** The worst path is in the PRBS
+  checker (`rfic` domain, constrained at 245.76 MHz); the 125 MHz `sys` domain
+  has +0.117 ns. Expect small design changes to need timing work.
+- **WPWS** is one PIPECLK/USERCLK skew check inside the PCIe hard block (limit
+  0.560 ns). It has been there in every build of this design and should be
+  resolved before production.
+- No routing errors and no DRC errors. Not yet tested on hardware.
+
+Block RAM is the resource that decides which part fits:
+
+| Block | Tiles |
+|---|---|
+| PCIe hard block TX/RX buffers | 8 |
+| PCIe read completion buffers (4 x 256 x 166 bit) | 8 |
+| PCIe DMA buffers (8 KB RX + 8 KB TX) | 4 |
+| PCIe DMA reader / writer data FIFOs | 3 |
+| PCIe clock domain crossings | 3 |
+| USB RX FIFO (32 KB) | 7.5 |
+| USB endpoint buffers | 2 |
+| **Total** | **35.5** |
+
+**XC7A15T** (25 tiles) is pin compatible but too small. Before the USB RX FIFO
+was added, two builds with reduced buffers fit but failed setup timing
+(-0.523 ns at best).
+
+---
+
+# Rev 4.1 comparison with litex_m2sdr (2026-08-22)
+
+The rest of this file describes rev 4.1, before the AD9361 core and USB RX FIFO
+changes. It is also the build checked in under `build/`.
 
 ## Builds Compared
 
@@ -10,7 +68,7 @@
 
 The `litex_m2sdr` reference columns are unchanged from the original comparison
 (no rebuild of that project was run in this pass) — only the "our design"
-column below reflects the current bitstream. Rev 4.1 adds the `ad9364_reset`
+column below reflects the checked-in bitstream. Rev 4.1 adds the `ad9364_reset`
 CSR (dedicated self-releasing register for AD9364 RESETB/pin C14, replacing
 the earlier bit-2-of-`ad9364_phy_control` approach) on top of rev 4 — no
 other functional change.
@@ -28,7 +86,7 @@ other functional change.
 | Bonded IOB | 69 / 150 = 46.00% | 64 / 285 = 22% | 65 / 285 = 23% |
 | BUFGCTRL | 12 / 32 = 37.50% | 7 / 32 = 22% | 11 / 32 = 34% |
 
-Post-route timing on the current build: WNS +0.275ns, WHS +0.050ns (0 setup/hold
+Post-route timing on the rev 4.1 build: WNS +0.275ns, WHS +0.050ns (0 setup/hold
 violations), one pre-existing pulse-width slack of -0.016ns on a single endpoint
 entirely inside the PCIe hard IP's own internal clocking (present in every build
 in this series, unrelated to any of the additions below). Per-clock, the

@@ -8,7 +8,7 @@ A compact M.2 2280 Software Defined Radio.
 
 |  |  |
 |--|--|
-| **FPGA** | Xilinx Artix-7 XC7A50T-2CSG325I |
+| **FPGA** | Xilinx Artix-7 XC7A50T-2CSG325I (gateware also builds for the pin-compatible XC7A25T / XC7A35T) |
 | **RFIC** | Analog Devices AD9364 (70 MHz -- 6 GHz, 12-bit ADC/DAC) |
 | **Host interfaces** | PCIe Gen2 x2, USB 2.0 High-Speed (USB3320 ULPI) |
 | **Memory** | 8 MB HyperRAM, 16 MB QSPI Flash |
@@ -91,7 +91,8 @@ and you have a serious SDR in the footprint of an NVMe drive.
 
 **Small FPGA, on purpose.** The Artix-7 50T has 32,600 LUTs. That's
 enough for PCIe DMA, USB streaming, the AD9364 LVDS PHY, 8 MB HyperRAM,
-and still leaves 75% of the fabric free for custom DSP — OFDM modulators,
+and still leaves about 80% of the LUTs, half the block RAM and every DSP
+slice free for custom DSP — OFDM modulators,
 FEC encoders, whatever your application needs. A bigger FPGA means more
 cost, more power, and more heat. For a UAV, watts matter. Future variants
 (Spectra 100T, Spectra 200T) will scale up the FPGA while keeping the
@@ -298,8 +299,8 @@ Example -- receive FM radio in GQRX:
 | File | What it does |
 |------|-------------|
 | `spectra_platform.py` | FPGA pin map, I/O standards, timing constraints |
-| `spectra_target.py` | v1 SoC -- PCIe DMA to AD9364 |
-| `spectra_target_v2.py` | v2 SoC -- adds USB 2.0 IQ streaming |
+| `spectra_target.py` | v1 SoC -- PCIe DMA to AD9364 (legacy; doesn't build with current LiteX) |
+| `spectra_target_v2.py` | v2 SoC -- PCIe + USB 2.0 IQ streaming, 32 KB USB RX FIFO. Radio interface is LiteX-M2SDR's AD9361 core |
 | `usb_iq_device.py` | USB device generator (Amaranth/LUNA) -- EP1/EP2 IQ streaming + EP3 register-access endpoint |
 | `usb_iq_device.v` | Generated Verilog (regenerate: `python3 usb_iq_device.py`, requires Amaranth + LUNA + `amaranth-yosys`) |
 
@@ -314,9 +315,9 @@ Example -- receive FM radio in GQRX:
 
 | Script | What it does |
 |--------|-------------|
-| `validate_sdr.py` | 10-step hardware validation (power, memory, SPI, LEDs, DMA) |
+| `validate_sdr.py` | 11-step hardware validation (power, memory, SPI, LEDs, DMA, USB) |
 | `scripts/ad9364_init.py` | Minimal AD9364 initialization -- configures BBPLL, tunes LO, sets gain, enables IQ streaming |
-| `setup_deps.sh` | Fetches libraries needed for the SoapySDR build |
+| `setup_deps.sh` | Fetches LiteX-M2SDR: the AD9361 gateware core and the libraries for the SoapySDR build |
 
 ### Documentation
 
@@ -377,11 +378,27 @@ Host PC
                               IQ Stream Mux
                        (PCIe wins if linked up, else USB)
                                       |
-                                AD9364 LVDS PHY
+                           AD9361 core (LiteX-M2SDR)
+                         LVDS PHY, 8/16-bit samples, PRBS
                                       |
                                 AD9364 RFIC (RF)
                                 70 MHz -- 6 GHz
 ```
+
+**USB RX buffering** -- the radio can't be paused, but USB only drains when the
+host asks for data. A 32 KB FIFO between the mux and EP1 covers host gaps of up
+to ~1.6 ms at 5 MSPS. If it fills, new samples are dropped and counted:
+
+| Register | Use |
+|---|---|
+| `usb_rx_fifo_control` | write 1 to flush the FIFO and the counter, before starting a stream |
+| `usb_rx_fifo_overflows` | 64-bit words dropped since the last clear |
+
+The SoapySDR USB plugin doesn't use these registers yet.
+
+**1R1T / 2R2T** -- `ad9361_phy_control` bit 0 selects the mode and resets to 0
+(2R2T). The AD9364 is a 1R1T part, so write 1 when using it, and configure the
+RFIC for the same mode over SPI.
 
 **Register access** -- AD9364 SPI, HyperRAM configuration, XADC, DNA, and
 every other CSR sit on a shared Wishbone bus with three independent masters:
@@ -443,7 +460,7 @@ make deps
 # Build
 make build          # ~20 min, produces build/spectra_platform/gateware/spectra_platform.bit
 
-# Build for a pin-compatible smaller FPGA (xc7a25t / xc7a35t, CSG325, -2)
+# Build for a pin-compatible smaller FPGA (see "Choosing the FPGA" below)
 python3 spectra_target_v2.py --device xc7a25t --build   # output in build/spectra_platform_xc7a25t/
 
 # Flash via JTAG
@@ -452,6 +469,25 @@ make load
 # Flash to QSPI (persistent across reboots)
 openFPGALoader -c digilent_hs2 --write-flash build/spectra_platform/gateware/spectra_platform.bin
 ```
+
+> The 50T bitstream checked in under `build/` is rev 4.1 (2026-08-22). It
+> predates the `ad9361_*` registers, the USB RX FIFO and two TX fixes, and
+> doesn't match the current scripts. Run `make build` to get a current one.
+
+### Choosing the FPGA
+
+The 25T, 35T and 50T have the same CSG325 pinout, so the same board and
+constraints work for all three. Usage and timing of the full design (speed
+grade -2, post-route):
+
+| `--device` | LUTs | Block RAM | DSP | Setup / hold slack |
+|---|---|---|---|---|
+| `xc7a25t` | 6,101 / 14,600 (42%) | 35.5 / 45 (79%) | 0 / 80 | +0.186 / +0.044 ns |
+| `xc7a35t` | 6,089 / 20,800 (29%) | 35.5 / 50 (71%) | 0 / 90 | +0.023 / +0.016 ns |
+| `xc7a50t` (default) | 6,089 / 32,600 (19%) | 35.5 / 75 (47%) | 0 / 120 | +0.023 / +0.016 ns |
+
+The 15T has the same pinout but only 25 block RAMs, so the design doesn't fit.
+Details and known issues: [Resource Utilization](resource_utilization.md).
 
 ### Make targets
 

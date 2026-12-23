@@ -37,7 +37,7 @@
 | Component | Part | Details |
 |---|---|---|
 | FPGA | XC7A50T-2CSG325I | Artix-7, 50K LUT, 75 BRAM, 120 DSP, 4× GTP |
-| RFIC | AD9364BBCZ | 2R2T, 70 MHz – 6 GHz, 56 MHz BW, 61.44 MSPS max |
+| RFIC | AD9364BBCZ | 1R1T, 70 MHz – 6 GHz, 56 MHz BW, 61.44 MSPS max |
 | USB PHY | USB3320C-EZK-TR | ULPI, USB 2.0 HS (480 Mbps) |
 | RAM | IS66WVH8M8ALL-166B1LI | HyperRAM, 8 MB, 166 MHz |
 | Flash | W25Q128JVSIQ | 16 MB QSPI |
@@ -289,9 +289,17 @@ RX sign-extends 12-bit samples to 16-bit (fills bits [15:12] with sign bit).
 
 **CDC integration:**
 ```
-AD9364 RX ──► rx_cdc (sys→usb AsyncFIFO) ──► usb_iq_device EP1 IN ──► USB host
+AD9364 RX ──► usb_rx_fifo (32 KB) ──► rx_cdc (sys→usb AsyncFIFO) ──► usb_iq_device EP1 IN ──► USB host
 USB host ──► EP2 OUT ──► tx_cdc (usb→sys AsyncFIFO) ──► AD9364 TX
 ```
+
+**RX buffering (`USBRXFIFO`):** 4096 × 64-bit, ~1.6 ms at 5 MSPS. When full, whole
+64-bit words are dropped, which keeps I/Q alignment.
+
+| Register | Address | Description |
+|---|---|---|
+| `usb_rx_fifo_control` | `CSR_BASE + 0x6800` | `[0]` = clear (pulse): flush the FIFO and `overflows` |
+| `usb_rx_fifo_overflows` | `CSR_BASE + 0x6804` | 64-bit words dropped, saturating |
 
 ### 4.7 JTAGBone
 
@@ -389,6 +397,8 @@ AD9364 RFIC  (TX_D[5:0]+/-, TX_FRAME, FB_CLK)
 
 ```
 AD9361RFIC.source  [cd_sys, 125 MHz]
+  ▼
+usb_rx_fifo  32 KB, drops + counts when full  [cd_sys]
   ▼
 usb_rx_cdc  AsyncFIFO  [sys→usb]
   ▼
@@ -599,6 +609,9 @@ All offsets are relative to BAR0 base / Wishbone `0x00000000`. All registers 32-
 ---
 
 ## 8. FPGA Resource Utilization
+
+> The tables in this section are from an early v1 build. Current numbers for the
+> 25T, 35T and 50T are in [resource_utilization.md](../resource_utilization.md).
 
 **Build:** `spectra_platform` — post-place, Fully Placed
 **Device:** `xc7a50t-2csg325` (Artix-7 50T, speed grade −2)
