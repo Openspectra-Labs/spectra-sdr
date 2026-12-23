@@ -443,6 +443,9 @@ make deps
 # Build
 make build          # ~20 min, produces build/spectra_platform/gateware/spectra_platform.bit
 
+# Build for a pin-compatible smaller FPGA (xc7a25t / xc7a35t, CSG325, -2)
+python3 spectra_target_v2.py --device xc7a25t --build   # output in build/spectra_platform_xc7a25t/
+
 # Flash via JTAG
 make load
 

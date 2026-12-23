@@ -12,7 +12,7 @@ from migen import *
 from migen.genlib.cdc import MultiReg
 from migen.genlib.resetsync import AsyncResetSynchronizer
 
-from spectra_platform import Platform
+from spectra_platform import Platform, DEVICES
 
 from litex.gen import *
 from litex.soc.cores.clock import *
@@ -570,8 +570,8 @@ class _CRG(Module):
 # ========================= BaseSoC =========================
 
 class BaseSoC(SoCCore):
-    def __init__(self, sys_clk_freq=int(125e6), **kwargs):
-        platform = Platform()
+    def __init__(self, sys_clk_freq=int(125e6), device="xc7a50t", **kwargs):
+        platform = Platform(device=device)
 
         kwargs["cpu_type"]             = None
         kwargs["integrated_sram_size"] = 0
@@ -752,11 +752,16 @@ def main():
     parser = argparse.ArgumentParser(description="Spectra SDR v2 LiteX SoC")
     parser.add_argument("--build", action="store_true", help="Build bitstream")
     parser.add_argument("--load",  action="store_true", help="Load bitstream")
+    parser.add_argument("--device", default="xc7a50t", choices=DEVICES, help="FPGA device (CSG325, speed grade -2)")
     builder_args(parser)
     soc_core_args(parser)
     args = parser.parse_args()
 
-    soc = BaseSoC(sys_clk_freq=int(125e6), **soc_core_argdict(args))
+    # Keep other devices out of build/spectra_platform (the 50T bitstream there is tracked in git).
+    if args.output_dir is None and args.device != "xc7a50t":
+        args.output_dir = os.path.join("build", f"spectra_platform_{args.device}")
+
+    soc = BaseSoC(sys_clk_freq=int(125e6), device=args.device, **soc_core_argdict(args))
     builder = Builder(soc, **builder_argdict(args))
     builder.build(run=args.build)
 

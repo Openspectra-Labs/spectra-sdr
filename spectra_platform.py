@@ -145,12 +145,17 @@ _io = [
 
 # Platform -----------------------------------------------------------------------------------------
 
+# Pin-compatible CSG325 devices this design builds for (same pinout, same constraints).
+DEVICES = ("xc7a25t", "xc7a35t", "xc7a50t")
+
 class Platform(Xilinx7SeriesPlatform):
     default_clk_name   = "clk40"
     default_clk_period = 1e9/40e6
 
-    def __init__(self):
-        device = "xc7a50t"
+    def __init__(self, device="xc7a50t"):
+        if device not in DEVICES:
+            raise ValueError(f"Unsupported device {device!r}, expected one of {DEVICES}")
+        self.fpga_part = f"{device}csg325"
         Xilinx7SeriesPlatform.__init__(self, f"{device}-2csg325", _io, toolchain="vivado")
         self.rfic_clk_freq = 245.76e6
 
@@ -169,7 +174,7 @@ class Platform(Xilinx7SeriesPlatform):
         ]
 
     def create_programmer(self):
-        return OpenFPGALoader(cable="digilent_hs2", fpga_part="xc7a50tcsg325", freq=10e6)
+        return OpenFPGALoader(cable="digilent_hs2", fpga_part=self.fpga_part, freq=10e6)
 
     def do_finalize(self, fragment):
         Xilinx7SeriesPlatform.do_finalize(self, fragment)
