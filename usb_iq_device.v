@@ -6,18 +6,11 @@ module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_read
 , cmd_opcode, cmd_addr, cmd_wdata, cmd_valid, resp_ready, usb_connected, ulpi_clk);
   reg \$auto$verilog_backend.cc:2355:dump_module$1  = 0;
   wire \$1 ;
-  reg \$10 ;
-  reg [95:0] \$11 ;
-  reg [3:0] \$12 ;
-  reg \$13 ;
   wire \$2 ;
-  wire [3:0] \$3 ;
-  wire \$4 ;
-  wire \$5 ;
-  wire [4:0] \$6 ;
-  reg [63:0] \$7 ;
-  reg [2:0] \$8 ;
-  reg [63:0] \$9 ;
+  wire [4:0] \$3 ;
+  reg [95:0] \$4 ;
+  reg [3:0] \$5 ;
+  reg \$6 ;
   input clk;
   wire clk;
   output [31:0] cmd_addr;
@@ -42,17 +35,23 @@ module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_read
   wire dm_pulldown;
   wire dp_pulldown;
   wire full_speed_only;
+  wire [7:0] i_data;
+  wire i_ready;
+  wire i_valid;
   wire [1:0] line_state;
   wire nxt__i;
+  wire [63:0] o_data;
+  wire o_ready;
+  wire o_valid;
   wire [1:0] op_mode;
   wire [63:0] payload;
-  wire [63:0] \payload$43 ;
-  wire [7:0] \payload$52 ;
-  wire [7:0] \payload$55 ;
+  wire [7:0] \payload$39 ;
+  wire [63:0] \payload$50 ;
+  wire [7:0] \payload$58 ;
   wire ready;
-  wire \ready$38 ;
-  wire \ready$40 ;
-  wire \ready$45 ;
+  wire \ready$42 ;
+  wire \ready$47 ;
+  wire \ready$52 ;
   input [31:0] resp_rdata;
   wire [31:0] resp_rdata;
   output resp_ready;
@@ -67,29 +66,25 @@ module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_read
   wire rx_active;
   input [63:0] rx_data;
   wire [63:0] rx_data;
-  wire [7:0] \rx_data$58 ;
+  wire [7:0] \rx_data$61 ;
   output rx_ready;
   wire rx_ready;
   input rx_valid;
   wire rx_valid;
-  wire \rx_valid$59 ;
+  wire \rx_valid$62 ;
   wire session_end;
   wire stp__o;
   wire suspend;
   wire term_select;
-  reg [2:0] tx_count = 3'h0;
   output [63:0] tx_data;
-  reg [63:0] tx_data = 64'h0000000000000000;
-  wire [7:0] \tx_data$60 ;
-  (* init = 1'h0 *)
-  wire tx_data_v;
+  wire [63:0] tx_data;
+  wire [7:0] \tx_data$63 ;
   input tx_ready;
   wire tx_ready;
-  wire \tx_ready$62 ;
-  reg [63:0] tx_shift = 64'h0000000000000000;
+  wire \tx_ready$65 ;
   output tx_valid;
-  reg tx_valid = 1'h0;
-  wire \tx_valid$61 ;
+  wire tx_valid;
+  wire \tx_valid$64 ;
   input ulpi_clk;
   wire ulpi_clk;
   input [7:0] ulpi_data_i;
@@ -113,32 +108,20 @@ module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_read
   input usb_rst;
   wire usb_rst;
   wire valid;
-  wire \valid$44 ;
-  wire \valid$49 ;
-  wire \valid$53 ;
+  wire \valid$41 ;
+  wire \valid$51 ;
+  wire \valid$56 ;
   wire [1:0] xcvr_select;
-  assign \$1  = ~ tx_valid;
-  assign \ready$38  = tx_ready | \$1 ;
-  assign \$2  = ~ cmd_valid;
-  assign \ready$40  = cmd_ready | \$2 ;
-  assign \$3  = tx_count + 1'h1;
-  assign \$4  = tx_count == 3'h7;
-  assign \$5  = cmd_count == 4'hb;
-  assign \$6  = cmd_count + 1'h1;
+  assign \$2  = cmd_count == 4'hb;
+  assign \$3  = cmd_count + 1'h1;
   always @(posedge clk)
-    tx_shift <= \$7 ;
+    cmd_shift <= \$4 ;
   always @(posedge clk)
-    tx_count <= \$8 ;
+    cmd_count <= \$5 ;
   always @(posedge clk)
-    tx_data <= \$9 ;
-  always @(posedge clk)
-    tx_valid <= \$10 ;
-  always @(posedge clk)
-    cmd_shift <= \$11 ;
-  always @(posedge clk)
-    cmd_count <= \$12 ;
-  always @(posedge clk)
-    cmd_valid <= \$13 ;
+    cmd_valid <= \$6 ;
+  assign \$1  = ~ cmd_valid;
+  assign \ready$47  = cmd_ready | \$1 ;
   \usb_iq_device.translator  translator (
     .data__o(ulpi_data_o),
     .data__oe(ulpi_data_oe),
@@ -147,177 +130,122 @@ module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_read
     .op_mode(op_mode),
     .rst__o(usb_rst),
     .rx_active(rx_active),
-    .rx_data(\rx_data$58 ),
-    .rx_valid(\rx_valid$59 ),
+    .rx_data(\rx_data$61 ),
+    .rx_valid(\rx_valid$62 ),
     .session_end(session_end),
     .stp__o(ulpi_stp),
     .term_select(term_select),
-    .tx_data(\tx_data$60 ),
-    .tx_ready(\tx_ready$62 ),
-    .tx_valid(\tx_valid$61 ),
+    .tx_data(\tx_data$63 ),
+    .tx_ready(\tx_ready$65 ),
+    .tx_valid(\tx_valid$64 ),
     .ulpi_data_in(ulpi_data_i),
     .ulpi_nxt(ulpi_nxt),
     .usb_clk(usb_clk),
     .xcvr_select(xcvr_select)
   );
+  \usb_iq_device.tx_packer  tx_packer (
+    .clk(clk),
+    .i_data(i_data),
+    .i_ready(\ready$42 ),
+    .i_valid(i_valid),
+    .o_data(tx_data),
+    .o_ready(tx_ready),
+    .o_valid(tx_valid),
+    .rst(rst)
+  );
   \usb_iq_device.usb  usb (
     .line_state(line_state),
     .op_mode(op_mode),
     .\payload$175 (rx_data),
-    .\payload$215 (\payload$52 ),
-    .\payload$232 (\payload$55 ),
+    .\payload$215 (i_data),
+    .\payload$232 (\payload$58 ),
     .\port$0$112 (resp_rdata),
     .\port$0$80 (resp_status),
     .\ready$173 (rx_ready),
-    .\ready$216 (\ready$38 ),
-    .\ready$233 (\ready$40 ),
+    .\ready$216 (\ready$42 ),
+    .\ready$233 (\ready$47 ),
     .\ready$235 (resp_ready),
-    .\ready$86 (\tx_ready$62 ),
+    .\ready$86 (\tx_ready$65 ),
     .rx_active(rx_active),
-    .rx_data(\rx_data$58 ),
-    .rx_valid(\rx_valid$59 ),
+    .rx_data(\rx_data$61 ),
+    .rx_valid(\rx_valid$62 ),
     .session_end(session_end),
     .speed(xcvr_select),
     .term_select(term_select),
-    .tx_data(\tx_data$60 ),
-    .tx_valid(\tx_valid$61 ),
+    .tx_data(\tx_data$63 ),
+    .tx_valid(\tx_valid$64 ),
     .usb_clk(usb_clk),
     .usb_rst(usb_rst),
     .\valid$174 (rx_valid),
-    .\valid$214 (\valid$49 ),
-    .\valid$231 (\valid$53 ),
+    .\valid$214 (i_valid),
+    .\valid$231 (\valid$56 ),
     .\valid$236 (resp_valid)
   );
   always @* begin
     if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
-    \$7  = tx_shift;
-    if (\valid$49 ) begin
-      (* full_case = 32'd1 *)
-      casez (tx_count)
-        3'h0:
-            \$7 [7:0] = \payload$52 ;
-        3'h1:
-            \$7 [15:8] = \payload$52 ;
-        3'h2:
-            \$7 [23:16] = \payload$52 ;
-        3'h3:
-            \$7 [31:24] = \payload$52 ;
-        3'h4:
-            \$7 [39:32] = \payload$52 ;
-        3'h5:
-            \$7 [47:40] = \payload$52 ;
-        3'h6:
-            \$7 [55:48] = \payload$52 ;
-        3'h7:
-            \$7 [63:56] = \payload$52 ;
-      endcase
-    end
-    if (rst) begin
-      \$7  = 64'h0000000000000000;
-    end
-  end
-  always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
-    \$8  = tx_count;
-    if (\valid$49 ) begin
-      \$8  = \$3 [2:0];
-    end
-    if (rst) begin
-      \$8  = 3'h0;
-    end
-  end
-  always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
-    \$9  = tx_data;
-    if (\valid$49 ) begin
-      if (\$4 ) begin
-        \$9  = tx_shift;
-      end
-    end
-    if (rst) begin
-      \$9  = 64'h0000000000000000;
-    end
-  end
-  always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
-    \$10  = tx_valid;
-    if (\valid$49 ) begin
-      (* full_case = 32'd1 *)
-      if (\$4 ) begin
-        \$10  = 1'h1;
-      end else begin
-        \$10  = 1'h0;
-      end
-    end
-    if (rst) begin
-      \$10  = 1'h0;
-    end
-  end
-  always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
-    \$11  = cmd_shift;
-    if (\valid$53 ) begin
+    \$4  = cmd_shift;
+    if (\valid$56 ) begin
       casez (cmd_count)
         4'h0:
-            \$11 [7:0] = \payload$55 ;
+            \$4 [7:0] = \payload$58 ;
         4'h1:
-            \$11 [15:8] = \payload$55 ;
+            \$4 [15:8] = \payload$58 ;
         4'h2:
-            \$11 [23:16] = \payload$55 ;
+            \$4 [23:16] = \payload$58 ;
         4'h3:
-            \$11 [31:24] = \payload$55 ;
+            \$4 [31:24] = \payload$58 ;
         4'h4:
-            \$11 [39:32] = \payload$55 ;
+            \$4 [39:32] = \payload$58 ;
         4'h5:
-            \$11 [47:40] = \payload$55 ;
+            \$4 [47:40] = \payload$58 ;
         4'h6:
-            \$11 [55:48] = \payload$55 ;
+            \$4 [55:48] = \payload$58 ;
         4'h7:
-            \$11 [63:56] = \payload$55 ;
+            \$4 [63:56] = \payload$58 ;
         4'h8:
-            \$11 [71:64] = \payload$55 ;
+            \$4 [71:64] = \payload$58 ;
         4'h9:
-            \$11 [79:72] = \payload$55 ;
+            \$4 [79:72] = \payload$58 ;
         4'ha:
-            \$11 [87:80] = \payload$55 ;
+            \$4 [87:80] = \payload$58 ;
         4'hb:
-            \$11 [95:88] = \payload$55 ;
+            \$4 [95:88] = \payload$58 ;
       endcase
     end
     if (rst) begin
-      \$11  = 96'h000000000000000000000000;
+      \$4  = 96'h000000000000000000000000;
     end
   end
   always @* begin
     if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
-    \$12  = cmd_count;
-    if (\valid$53 ) begin
+    \$5  = cmd_count;
+    if (\valid$56 ) begin
       (* full_case = 32'd1 *)
-      if (\$5 ) begin
-        \$12  = 4'h0;
+      if (\$2 ) begin
+        \$5  = 4'h0;
       end else begin
-        \$12  = \$6 [3:0];
+        \$5  = \$3 [3:0];
       end
     end
     if (rst) begin
-      \$12  = 4'h0;
+      \$5  = 4'h0;
     end
   end
   always @* begin
     if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
-    \$13  = cmd_valid;
-    if (\valid$53 ) begin
+    \$6  = cmd_valid;
+    if (\valid$56 ) begin
       (* full_case = 32'd1 *)
-      if (\$5 ) begin
-        \$13  = 1'h1;
+      if (\$2 ) begin
+        \$6  = 1'h1;
       end else begin
-        \$13  = 1'h0;
+        \$6  = 1'h0;
       end
     end else if (cmd_ready) begin
-      \$13  = 1'h0;
+      \$6  = 1'h0;
     end
     if (rst) begin
-      \$13  = 1'h0;
+      \$6  = 1'h0;
     end
   end
   assign data__i = ulpi_data_i;
@@ -330,11 +258,16 @@ module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_read
   assign payload = rx_data;
   assign valid = rx_valid;
   assign ready = rx_ready;
-  assign tx_data_v = tx_valid;
+  assign \payload$39  = i_data;
+  assign \valid$41  = i_valid;
+  assign i_ready = \ready$42 ;
+  assign o_data = tx_data;
+  assign o_valid = tx_valid;
+  assign o_ready = tx_ready;
   assign cmd_valid_r = cmd_valid;
-  assign \payload$43  = { resp_rdata, resp_status };
-  assign \valid$44  = resp_valid;
-  assign \ready$45  = resp_ready;
+  assign \payload$50  = { resp_rdata, resp_status };
+  assign \valid$51  = resp_valid;
+  assign \ready$52  = resp_ready;
   assign connect = 1'h1;
   assign full_speed_only = 1'h0;
   assign suspend = 1'h0;
@@ -1485,9 +1418,119 @@ module \usb_iq_device.translator.transmit_translator (usb_clk, usb_rst, bus_idle
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , usb_clk, usb_rst, \ready$216 , \ready$233 , session_end, term_select, \valid$214 , \payload$215 , \valid$231 , \payload$232 , tx_valid, rx_active, rx_data, rx_valid, line_state, \ready$86 , speed
-, op_mode, \ready$173 , \ready$235 , tx_data, \payload$175 );
+module \usb_iq_device.tx_packer (clk, rst, i_valid, i_data, i_ready, o_valid, o_data, o_ready);
   reg \$auto$verilog_backend.cc:2355:dump_module$7  = 0;
+  wire \$1 ;
+  wire \$2 ;
+  wire [3:0] \$3 ;
+  wire \$4 ;
+  reg \$5 ;
+  reg [2:0] \$6 ;
+  reg [63:0] \$7 ;
+  reg [55:0] \$8 ;
+  input clk;
+  wire clk;
+  reg [2:0] count = 3'h0;
+  input [7:0] i_data;
+  wire [7:0] i_data;
+  output i_ready;
+  wire i_ready;
+  input i_valid;
+  wire i_valid;
+  output [63:0] o_data;
+  reg [63:0] o_data = 64'h0000000000000000;
+  input o_ready;
+  wire o_ready;
+  output o_valid;
+  reg o_valid = 1'h0;
+  input rst;
+  wire rst;
+  reg [55:0] shift = 56'h00000000000000;
+  assign i_ready = o_ready | \$1 ;
+  assign \$2  = i_valid & i_ready;
+  assign \$3  = count + 1'h1;
+  assign \$4  = count == 3'h7;
+  always @(posedge clk)
+    o_valid <= \$5 ;
+  always @(posedge clk)
+    count <= \$6 ;
+  always @(posedge clk)
+    o_data <= \$7 ;
+  always @(posedge clk)
+    shift <= \$8 ;
+  assign \$1  = ~ o_valid;
+  always @* begin
+    if (\$auto$verilog_backend.cc:2355:dump_module$7 ) begin end
+    \$5  = o_valid;
+    if (o_ready) begin
+      \$5  = 1'h0;
+    end
+    if (\$2 ) begin
+      if (\$4 ) begin
+        \$5  = 1'h1;
+      end
+    end
+    if (rst) begin
+      \$5  = 1'h0;
+    end
+  end
+  always @* begin
+    if (\$auto$verilog_backend.cc:2355:dump_module$7 ) begin end
+    \$6  = count;
+    if (\$2 ) begin
+      \$6  = \$3 [2:0];
+    end
+    if (rst) begin
+      \$6  = 3'h0;
+    end
+  end
+  always @* begin
+    if (\$auto$verilog_backend.cc:2355:dump_module$7 ) begin end
+    \$7  = o_data;
+    if (\$2 ) begin
+      if (\$4 ) begin
+        \$7  = { i_data, shift };
+      end
+    end
+    if (rst) begin
+      \$7  = 64'h0000000000000000;
+    end
+  end
+  always @* begin
+    if (\$auto$verilog_backend.cc:2355:dump_module$7 ) begin end
+    \$8  = shift;
+    if (\$2 ) begin
+      (* full_case = 32'd1 *)
+      if (\$4 ) begin
+      end else begin
+        casez (count)
+          3'h0:
+              \$8 [7:0] = i_data;
+          3'h1:
+              \$8 [15:8] = i_data;
+          3'h2:
+              \$8 [23:16] = i_data;
+          3'h3:
+              \$8 [31:24] = i_data;
+          3'h4:
+              \$8 [39:32] = i_data;
+          3'h5:
+              \$8 [47:40] = i_data;
+          3'h6:
+              \$8 [55:48] = i_data;
+        endcase
+      end
+    end
+    if (rst) begin
+      \$8  = 56'h00000000000000;
+    end
+  end
+endmodule
+
+(* generator = "Amaranth" *)
+module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , usb_clk, usb_rst, \ready$233 , session_end, term_select, \valid$214 , \payload$215 , \valid$231 , \payload$232 , tx_valid, \ready$216 , rx_active, rx_data, rx_valid, line_state, \ready$86 , speed
+, op_mode, \ready$173 , \ready$235 , tx_data, \payload$175 );
+  reg \$auto$verilog_backend.cc:2355:dump_module$8  = 0;
   wire [1:0] \$1 ;
   wire \$2 ;
   wire [3:0] \$3 ;
@@ -1905,7 +1948,7 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     .\valid$13 (\valid$174 ),
     .\valid$19 (\valid$178 )
   );
-  \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920  USBMultibyteStreamInEndpoint_124707410239920 (
+  \usb_iq_device.usb.USBMultibyteStreamInEndpoint_128368196823632  USBMultibyteStreamInEndpoint_128368196823632 (
     .\ack$38 (ack),
     .address(\address$18 ),
     .clear_endpoint_halt_in(clear_endpoint_halt_in),
@@ -1948,7 +1991,7 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     .next(next),
     .payload(payload),
     .\payload$37 (\payload$215 ),
-    .\port$2277$3 (active_pid[3]),
+    .\port$2271$3 (active_pid[3]),
     .read_en(\ready$216 ),
     .ready_for_response(ready_for_response),
     .rx_ready_for_response(rx_ready_for_response),
@@ -1957,7 +2000,7 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     .valid(valid),
     .\valid$35 (\valid$214 )
   );
-  \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552  USBStreamOutEndpoint_124707411861552 (
+  \usb_iq_device.usb.USBStreamOutEndpoint_128368197052144  USBStreamOutEndpoint_128368197052144 (
     .ack(\ack$226 ),
     .clear_endpoint_halt_in(clear_endpoint_halt_in),
     .complete_in(rx_complete),
@@ -1969,7 +2012,7 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     .next(next),
     .payload(payload),
     .\payload$37 (\payload$232 ),
-    .\port$2277$3 (active_pid[3]),
+    .\port$2271$3 (active_pid[3]),
     .read_en(\ready$233 ),
     .ready_for_response(ready_for_response),
     .rx_ready_for_response(rx_ready_for_response),
@@ -2041,8 +2084,8 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     .\payload$269 (\payload$181 ),
     .\payload$273 (\payload$243 ),
     .pid(pid),
-    .\port$2277$3 (active_pid[3]),
-    .\port$2433$0 (\$8 ),
+    .\port$2271$3 (active_pid[3]),
+    .\port$2427$0 (\$8 ),
     .ready(ready),
     .ready_for_response(ready_for_response),
     .rx_complete(rx_complete),
@@ -2182,14 +2225,14 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     .\valid$9 (tx_valid)
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$7 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
     \new_frame$102  = 1'h0;
     if (new_frame) begin
       \new_frame$102  = \$2 ;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$7 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
     \$4  = address;
     if (address_changed) begin
       \$4  = new_address;
@@ -2202,7 +2245,7 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$7 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
     \$5  = active_config;
     if (config_changed) begin
       \$5  = new_config;
@@ -2215,7 +2258,7 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$7 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
     \$6  = frame_number;
     if (new_frame) begin
       \$6  = frame;
@@ -2225,7 +2268,7 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$7 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
     \$7  = microframe_number;
     if (new_frame) begin
       (* full_case = 32'd1 *)
@@ -2418,7 +2461,7 @@ endmodule
 module \usb_iq_device.usb.USBControlEndpoint (usb_rst, is_in, is_out, is_setup, is_ping, crc, rx_active, rx_data, rx_valid, active_config, speed, new_frame, new_token, frame, pid, address, endpoint, ready_for_response, ready, \rx_invalid$113 , \next$107 
 , \valid$105 , \payload$109 , \rx_ready_for_response$111 , \ack$80 , \nak$82 , \stall$84 , nyet, tx_allowed, tx_timeout, rx_timeout, ack, \start$34 , start, valid, first, last, payload, tx_data_pid, nak, stall, address_changed
 , new_address, config_changed, new_config, clear_endpoint_halt_out, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$8  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$9  = 0;
   wire \$1 ;
   wire \$10 ;
   wire \$11 ;
@@ -2811,7 +2854,7 @@ module \usb_iq_device.usb.USBControlEndpoint (usb_rst, is_in, is_out, is_setup, 
     .value(value)
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
     ack = \$1 ;
     casez (fsm_state)
       3'h0:
@@ -2831,7 +2874,7 @@ module \usb_iq_device.usb.USBControlEndpoint (usb_rst, is_in, is_out, is_setup, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
     data_requested = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -2843,7 +2886,7 @@ module \usb_iq_device.usb.USBControlEndpoint (usb_rst, is_in, is_out, is_setup, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
     \valid$104  = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -2857,7 +2900,7 @@ module \usb_iq_device.usb.USBControlEndpoint (usb_rst, is_in, is_out, is_setup, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
     next = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -2871,7 +2914,7 @@ module \usb_iq_device.usb.USBControlEndpoint (usb_rst, is_in, is_out, is_setup, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
     \payload$108  = 8'h00;
     casez (fsm_state)
       3'h0:
@@ -2885,7 +2928,7 @@ module \usb_iq_device.usb.USBControlEndpoint (usb_rst, is_in, is_out, is_setup, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
     rx_ready_for_response = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -2899,7 +2942,7 @@ module \usb_iq_device.usb.USBControlEndpoint (usb_rst, is_in, is_out, is_setup, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
     rx_invalid = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -2913,7 +2956,7 @@ module \usb_iq_device.usb.USBControlEndpoint (usb_rst, is_in, is_out, is_setup, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
     status_requested = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -2933,7 +2976,7 @@ module \usb_iq_device.usb.USBControlEndpoint (usb_rst, is_in, is_out, is_setup, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$8 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
     \$38  = fsm_state;
     casez (fsm_state)
       3'h0:
@@ -3061,7 +3104,7 @@ endmodule
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, active_config, \ack$26 , data_requested, status_requested, received, recipient, \type , request, value, index, length, \ready$16 , claim, valid, first, last, payload, ack, stall, clear_endpoint_halt
 , address_changed, new_address, config_changed, new_config, tx_data_pid, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$9  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$10  = 0;
   wire \$1 ;
   wire \$10 ;
   wire \$11 ;
@@ -3218,14 +3261,14 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     .valid(\valid$8 )
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     claim = 1'h0;
     if (\$1 ) begin
       claim = \$2 ;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     valid = 1'h0;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3257,7 +3300,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     first = 1'h0;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3279,7 +3322,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     last = 1'h0;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3311,7 +3354,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     payload = 8'h00;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3333,7 +3376,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     ready = 1'h0;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3355,7 +3398,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     datum_0 = 8'h00;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3377,7 +3420,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     datum_1 = 8'h00;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3389,7 +3432,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     max_length = 2'h0;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3411,7 +3454,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     start = 1'h0;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3437,7 +3480,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     ack = 1'h0;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3465,7 +3508,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     stall = 1'h0;
     if (\$1 ) begin
       (* full_case = 32'd1 *)
@@ -3496,7 +3539,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     clear_endpoint_halt = 6'h00;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3514,7 +3557,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     address_changed = 1'h0;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3532,7 +3575,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     new_address = 7'h00;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3550,7 +3593,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     config_changed = 1'h0;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3570,7 +3613,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     new_config = 8'h00;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3590,7 +3633,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     \ready$37  = 1'h0;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3610,7 +3653,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     \start$39  = 1'h0;
     if (\$1 ) begin
       casez (fsm_state)
@@ -3632,7 +3675,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     \$21  = start_position;
     if (\$15 ) begin
       casez (fsm_state)
@@ -3657,7 +3700,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     \$22  = tx_data_pid;
     if (\$15 ) begin
       casez (fsm_state)
@@ -3682,7 +3725,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     \$23  = fsm_state;
     if (\$15 ) begin
       (* full_case = 32'd1 *)
@@ -3749,7 +3792,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler (usb_rst, ac
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$9 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
     \$24  = expecting_ack;
     if (\$15 ) begin
       casez (fsm_state)
@@ -3792,7 +3835,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descriptor (usb_rst, value, \length$20 , ready, start, start_position, stall, valid, payload, first, last, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$10  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$11  = 0;
   wire \$1 ;
   wire \$10 ;
   wire [16:0] \$11 ;
@@ -3990,7 +4033,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descript
   assign \$43  = position_in_stream + 1'h1;
   assign \$44  = bytes_sent + 1'h1;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
     stall = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -4008,7 +4051,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descript
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
     valid = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -4026,7 +4069,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descript
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
     payload = 8'h00;
     casez (fsm_state)
       3'h0:
@@ -4042,7 +4085,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descript
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
     first = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -4058,7 +4101,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descript
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
     last = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -4076,7 +4119,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descript
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
     (* full_case = 32'd1 *)
     if (\$31 ) begin
       \$45  = \$32 [15:0];
@@ -4088,7 +4131,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descript
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
     \$46  = bytes_sent;
     casez (fsm_state)
       3'h0:
@@ -4111,7 +4154,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descript
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
     \$47  = fsm_state;
     casez (fsm_state)
       3'h0:
@@ -4160,7 +4203,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descript
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
     \$48  = position_in_stream;
     casez (fsm_state)
       3'h0:
@@ -4183,7 +4226,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descript
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
     \$49  = descriptor_data_base_address;
     casez (fsm_state)
       3'h0:
@@ -4208,7 +4251,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descript
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
     \$50  = descriptor_length;
     casez (fsm_state)
       3'h0:
@@ -4233,7 +4276,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.get_descript
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$10 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
     rom_read_port__addr = 6'h00;
     casez (fsm_state)
       3'h0:
@@ -4267,7 +4310,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.transmitter (usb_rst, first, last, valid, ready, datum_0, datum_1, max_length, start, payload, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$11  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$12  = 0;
   wire \$1 ;
   wire \$10 ;
   wire [2:0] \$11 ;
@@ -4350,7 +4393,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.transmitter 
   always @(posedge usb_clk)
     fsm_state <= \$26 ;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
     (* full_case = 32'd1 *)
     casez (position_in_stream)
       1'h0:
@@ -4360,7 +4403,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.transmitter 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
     (* full_case = 32'd1 *)
     if (\$6 ) begin
       \start_position$7  = 1'h1;
@@ -4369,7 +4412,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.transmitter 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
     payload = 8'h00;
     casez (fsm_state)
       2'h1:
@@ -4379,7 +4422,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.transmitter 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
     done = 1'h0;
     casez (fsm_state)
       2'h1:
@@ -4391,7 +4434,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.transmitter 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
     \$24  = position_in_stream;
     casez (fsm_state)
       2'h1:
@@ -4408,7 +4451,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.transmitter 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
     \$25  = bytes_sent;
     casez (fsm_state)
       2'h1:
@@ -4425,7 +4468,7 @@ module \usb_iq_device.usb.USBControlEndpoint.StandardRequestHandler.transmitter 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$11 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
     \$26  = fsm_state;
     casez (fsm_state)
       2'h1:
@@ -4458,7 +4501,7 @@ endmodule
 module \usb_iq_device.usb.USBControlEndpoint.request_mux (is_out, is_setup, is_ping, active_config, new_frame, new_token, frame, pid, address, endpoint, ready_for_response, \ready$105 , ack, nak, stall, nyet, data_requested, valid, next, payload, rx_ready_for_response
 , rx_invalid, status_requested, received, recipient, \type , is_in_request, request, value, index, length, \valid$96 , first, last, \payload$102 , ready, tx_data_pid, \ack$108 , \nak$109 , \stall$110 , address_changed, new_address
 , config_changed, new_config, clear_endpoint_halt, i, \valid$97 , \first$99 , \last$101 , \payload$103 , \ack$112 , \stall$114 , \clear_endpoint_halt$125 , \address_changed$117 , \new_address$119 , \config_changed$121 , \new_config$123 , \tx_data_pid$107 , is_in);
-  reg \$auto$verilog_backend.cc:2355:dump_module$12  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$13  = 0;
   input ack;
   wire ack;
   output \ack$108 ;
@@ -4679,105 +4722,105 @@ module \usb_iq_device.usb.USBControlEndpoint.request_mux (is_out, is_setup, is_p
     .status_requested(status_requested)
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     \valid$96  = \valid$97 ;
     if (n) begin
       \valid$96  = 1'h0;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     \nyet$111  = 1'h0;
     if (n) begin
       \nyet$111  = 1'h0;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     address_changed = \address_changed$117 ;
     if (n) begin
       address_changed = 1'h0;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     new_address = \new_address$119 ;
     if (n) begin
       new_address = 7'h00;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     config_changed = \config_changed$121 ;
     if (n) begin
       config_changed = 1'h0;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     new_config = \new_config$123 ;
     if (n) begin
       new_config = 8'h00;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     clear_endpoint_halt = \clear_endpoint_halt$125 ;
     if (n) begin
       clear_endpoint_halt = 6'h00;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     \ready$131  = 1'h0;
     if (n) begin
       \ready$131  = \ready$105 ;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     first = \first$99 ;
     if (n) begin
       first = 1'h0;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     last = \last$101 ;
     if (n) begin
       last = 1'h0;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     \payload$102  = \payload$103 ;
     if (n) begin
       \payload$102  = 8'h00;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     tx_data_pid = \tx_data_pid$107 ;
     if (n) begin
       tx_data_pid = 1'h1;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     \ack$108  = \ack$112 ;
     if (n) begin
       \ack$108  = 1'h0;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     \nak$109  = 1'h0;
     if (n) begin
       \nak$109  = 1'h0;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$12 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
     \stall$110  = \stall$114 ;
     if (n) begin
       \stall$110  = \stall$135 ;
@@ -4875,14 +4918,14 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.USBControlEndpoint.request_mux.encoder (i, n);
-  reg \$auto$verilog_backend.cc:2355:dump_module$13  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$14  = 0;
   input i;
   wire i;
   output n;
   reg n;
   wire [-1:0] o;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$13 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$14 ) begin end
     n = 1'h0;
     (* full_case = 32'd1 *)
     if (i) begin
@@ -4894,7 +4937,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.USBControlEndpoint.request_mux.stall_handler (status_requested, stall, data_requested);
-  reg \$auto$verilog_backend.cc:2355:dump_module$14  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$15  = 0;
   wire \$1 ;
   input data_requested;
   wire data_requested;
@@ -4904,7 +4947,7 @@ module \usb_iq_device.usb.USBControlEndpoint.request_mux.stall_handler (status_r
   wire status_requested;
   assign \$1  = data_requested | status_requested;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$14 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$15 ) begin end
     stall = 1'h0;
     if (\$1 ) begin
       stall = 1'h1;
@@ -4915,7 +4958,7 @@ endmodule
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.USBControlEndpoint.setup_decoder (usb_rst, crc, rx_active, rx_data, rx_valid, speed, new_token, pid, tx_allowed, ack, received, recipient, \type , is_in_request, request, value, index, \length$28 , \start$4 , start, usb_clk
 );
-  reg \$auto$verilog_backend.cc:2355:dump_module$15  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$16  = 0;
   wire \$1 ;
   wire \$10 ;
   wire \$11 ;
@@ -5040,7 +5083,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder (usb_rst, crc, rx_act
     .usb_rst(usb_rst)
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$15 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
     ack = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -5060,7 +5103,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder (usb_rst, crc, rx_act
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$15 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
     \$12  = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -5077,7 +5120,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder (usb_rst, crc, rx_act
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$15 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
     \$13  = fsm_state;
     casez (fsm_state)
       2'h0:
@@ -5113,7 +5156,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder (usb_rst, crc, rx_act
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$15 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
     \$14  = recipient;
     casez (fsm_state)
       2'h0:
@@ -5130,7 +5173,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder (usb_rst, crc, rx_act
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$15 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
     \$15  = \type ;
     casez (fsm_state)
       2'h0:
@@ -5147,7 +5190,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder (usb_rst, crc, rx_act
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$15 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
     \$16  = is_in_request;
     casez (fsm_state)
       2'h0:
@@ -5164,7 +5207,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder (usb_rst, crc, rx_act
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$15 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
     \$17  = request;
     casez (fsm_state)
       2'h0:
@@ -5181,7 +5224,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder (usb_rst, crc, rx_act
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$15 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
     \$18  = value;
     casez (fsm_state)
       2'h0:
@@ -5198,7 +5241,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder (usb_rst, crc, rx_act
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$15 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
     \$19  = index;
     casez (fsm_state)
       2'h0:
@@ -5215,7 +5258,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder (usb_rst, crc, rx_act
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$15 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
     \$20  = \length$28 ;
     casez (fsm_state)
       2'h0:
@@ -5238,7 +5281,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst, crc, rx_active, rx_data, rx_valid, new_packet, length, packet_0, packet_1, packet_2, packet_3, packet_4, packet_5, packet_6, packet_7, start, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$16  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$17  = 0;
   wire \$1 ;
   wire [4:0] \$10 ;
   wire \$11 ;
@@ -5402,7 +5445,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
   always @(posedge usb_clk)
     packet_1 <= \$36 ;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$37  = packet_2;
     casez (fsm_state)
       2'h0:
@@ -5421,7 +5464,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$38  = packet_3;
     casez (fsm_state)
       2'h0:
@@ -5440,7 +5483,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$39  = packet_4;
     casez (fsm_state)
       2'h0:
@@ -5459,7 +5502,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$40  = packet_5;
     casez (fsm_state)
       2'h0:
@@ -5478,7 +5521,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$41  = packet_6;
     casez (fsm_state)
       2'h0:
@@ -5497,7 +5540,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$42  = packet_7;
     casez (fsm_state)
       2'h0:
@@ -5516,7 +5559,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     start = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -5526,7 +5569,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$16  = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -5545,7 +5588,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$17  = fsm_state;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -5587,7 +5630,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$18  = active_pid;
     casez (fsm_state)
       2'h0:
@@ -5605,7 +5648,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$19  = position_in_packet;
     casez (fsm_state)
       2'h0:
@@ -5631,7 +5674,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$20  = \$signal ;
     casez (fsm_state)
       2'h0:
@@ -5655,7 +5698,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$21  = \$signal$10 ;
     casez (fsm_state)
       2'h0:
@@ -5681,7 +5724,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$22  = \$signal$11 ;
     casez (fsm_state)
       2'h0:
@@ -5709,7 +5752,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$23  = \$signal$12 ;
     casez (fsm_state)
       2'h0:
@@ -5739,7 +5782,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$24  = \$signal$13 ;
     casez (fsm_state)
       2'h0:
@@ -5771,7 +5814,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$25  = \$signal$14 ;
     casez (fsm_state)
       2'h0:
@@ -5805,7 +5848,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$26  = \$signal$15 ;
     casez (fsm_state)
       2'h0:
@@ -5841,7 +5884,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$27  = \$signal$16 ;
     casez (fsm_state)
       2'h0:
@@ -5879,7 +5922,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$28  = \$signal$17 ;
     casez (fsm_state)
       2'h0:
@@ -5919,7 +5962,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$29  = \$signal$18 ;
     casez (fsm_state)
       2'h0:
@@ -5961,7 +6004,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$30  = last_word;
     casez (fsm_state)
       2'h0:
@@ -5982,7 +6025,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$31  = last_word_crc;
     casez (fsm_state)
       2'h0:
@@ -6003,7 +6046,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$32  = last_byte_crc;
     casez (fsm_state)
       2'h0:
@@ -6024,7 +6067,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$33  = packet_id;
     casez (fsm_state)
       2'h0:
@@ -6043,7 +6086,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$34  = length;
     casez (fsm_state)
       2'h0:
@@ -6062,7 +6105,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$35  = packet_0;
     casez (fsm_state)
       2'h0:
@@ -6081,7 +6124,7 @@ module \usb_iq_device.usb.USBControlEndpoint.setup_decoder.data_handler (usb_rst
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$16 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
     \$36  = packet_1;
     casez (fsm_state)
       2'h0:
@@ -6104,7 +6147,7 @@ endmodule
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.USBMultibyteStreamInEndpoint (\valid$13 , usb_clk, usb_rst, is_in, is_out, is_setup, is_ping, \payload$22 , new_frame, new_token, frame, pid, address, endpoint, ready_for_response, \ready$23 , \ack$38 , \nak$39 , \stall$40 , nyet, clear_endpoint_halt_in
 , ready, tx_pid_toggle, \first$20 , nak, \valid$19 , \last$21 , \payload$14 );
-  reg \$auto$verilog_backend.cc:2355:dump_module$17  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$18  = 0;
   wire \$1 ;
   reg [63:0] \$10 ;
   reg \$11 ;
@@ -6243,7 +6286,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint (\valid$13 , usb_clk, usb
     .\valid$19 (\valid$19 )
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
     ready = 1'h0;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -6260,7 +6303,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint (\valid$13 , usb_clk, usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
     valid = 1'h0;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -6271,7 +6314,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint (\valid$13 , usb_clk, usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
     first = 1'h0;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -6284,7 +6327,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint (\valid$13 , usb_clk, usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
     last = 1'h0;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -6297,7 +6340,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint (\valid$13 , usb_clk, usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
     \$10  = data_shift;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -6322,7 +6365,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint (\valid$13 , usb_clk, usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
     \$11  = first_latched;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -6346,7 +6389,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint (\valid$13 , usb_clk, usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
     \$12  = last_latched;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -6370,7 +6413,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint (\valid$13 , usb_clk, usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
     \$13  = bytes_to_send;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -6395,7 +6438,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint (\valid$13 , usb_clk, usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$17 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
     \$14  = fsm_state;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -6609,7 +6652,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb_rst, is_in, active, reset_sequence, \payload$34 , \ready$25 , new_token, ready_for_response, ready, ack, valid, last, payload, data_pid, first, nak, \valid$38 , \last$39 , usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$18  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$19  = 0;
   wire \$1 ;
   wire [10:0] \$10 ;
   wire \$11 ;
@@ -7891,7 +7934,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     first <= \$96 ;
   assign \$3  = ~ buffer_toggle;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -7901,7 +7944,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -7911,7 +7954,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -7921,7 +7964,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -7931,7 +7974,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (\$26 )
       1'h0:
@@ -7941,7 +7984,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (\$31 )
       1'h0:
@@ -7951,7 +7994,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (\$36 )
       1'h0:
@@ -7961,7 +8004,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (\$40 )
       1'h0:
@@ -7971,7 +8014,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -7981,7 +8024,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -7991,7 +8034,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -8001,7 +8044,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -8011,7 +8054,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (\$65 )
       1'h0:
@@ -8021,7 +8064,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -8031,7 +8074,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -8041,7 +8084,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (\$75 )
       1'h0:
@@ -8051,7 +8094,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (\$78 )
       1'h0:
@@ -8061,7 +8104,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$88  = data_pid;
     if (reset_sequence) begin
       \$88  = { 1'h0, \$1  };
@@ -8094,7 +8137,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$89  = \$signal ;
     casez ({ \$2 , 1'h0 })
       2'b1?:
@@ -8125,7 +8168,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$90  = \$signal$10 ;
     casez ({ \$2 , 1'h0 })
       2'b1?:
@@ -8162,7 +8205,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$91  = stream_ended_in_buffer0;
     if (\$8 ) begin
       casez (buffer_toggle)
@@ -8212,7 +8255,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$92  = stream_ended_in_buffer1;
     if (\$8 ) begin
       (* full_case = 32'd1 *)
@@ -8274,7 +8317,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$93  = fsm_state;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -8323,7 +8366,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$94  = buffer_toggle;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -8349,7 +8392,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$95  = send_position;
     casez (fsm_state)
       2'h0:
@@ -8366,7 +8409,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$96  = first;
     casez (fsm_state)
       2'h0:
@@ -8390,7 +8433,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$signature__addr$32  = 9'h000;
     casez (\$64 )
       1'h0:
@@ -8411,7 +8454,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$signature__addr$33  = 9'h000;
     (* full_case = 32'd1 *)
     casez (\$64 )
@@ -8438,7 +8481,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$signature__en  = 1'h0;
     casez (buffer_toggle)
       1'h0:
@@ -8446,7 +8489,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \$signature__en$8  = 1'h0;
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
@@ -8457,7 +8500,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     nak = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -8465,7 +8508,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \valid$38  = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -8486,7 +8529,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     \last$39  = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -8507,7 +8550,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$18 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -8539,9 +8582,9 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920 (\port$0$112 , \valid$13 , usb_clk, usb_rst, is_in, is_out, is_setup, is_ping, \payload$22 , new_frame, new_token, frame, pid, address, endpoint, ready_for_response, \ready$23 , \ack$38 , \nak$39 , \stall$40 , nyet
+module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_128368196823632 (\port$0$112 , \valid$13 , usb_clk, usb_rst, is_in, is_out, is_setup, is_ping, \payload$22 , new_frame, new_token, frame, pid, address, endpoint, ready_for_response, \ready$23 , \ack$38 , \nak$39 , \stall$40 , nyet
 , clear_endpoint_halt_in, ready, tx_pid_toggle, \first$20 , nak, \valid$19 , \last$21 , \port$0$80 );
-  reg \$auto$verilog_backend.cc:2355:dump_module$19  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$20  = 0;
   wire \$1 ;
   reg [63:0] \$10 ;
   reg \$11 ;
@@ -8650,7 +8693,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920 (\port$0$
     bytes_to_send <= \$13 ;
   always @(posedge usb_clk)
     fsm_state <= \$14 ;
-  \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep  stream_ep (
+  \usb_iq_device.usb.USBMultibyteStreamInEndpoint_128368196823632.stream_ep  stream_ep (
     .\ack$60 (\ack$38 ),
     .address(address),
     .clear_endpoint_halt_in(clear_endpoint_halt_in),
@@ -8683,7 +8726,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920 (\port$0$
     .\valid$19 (\valid$19 )
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
     ready = 1'h0;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -8700,7 +8743,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920 (\port$0$
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
     valid = 1'h0;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -8711,7 +8754,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920 (\port$0$
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
     first = 1'h0;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -8724,7 +8767,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920 (\port$0$
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
     last = 1'h0;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -8737,7 +8780,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920 (\port$0$
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
     \$10  = data_shift;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -8762,7 +8805,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920 (\port$0$
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
     \$11  = first_latched;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -8786,7 +8829,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920 (\port$0$
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
     \$12  = last_latched;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -8810,7 +8853,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920 (\port$0$
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
     \$13  = bytes_to_send;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -8835,7 +8878,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920 (\port$0$
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$19 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
     \$14  = fsm_state;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -8873,7 +8916,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920 (\port$0$
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep (usb_rst, is_in, is_out, is_setup, is_ping, \payload$25 , ready, new_frame, new_token, frame, pid, address, endpoint, ready_for_response, \ready$27 , \ack$60 , \nak$62 , \stall$64 , \nyet$66 , clear_endpoint_halt_in, valid
+module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_128368196823632.stream_ep (usb_rst, is_in, is_out, is_setup, is_ping, \payload$25 , ready, new_frame, new_token, frame, pid, address, endpoint, ready_for_response, \ready$27 , \ack$60 , \nak$62 , \stall$64 , \nyet$66 , clear_endpoint_halt_in, valid
 , first, last, payload, tx_pid_toggle, \first$21 , nak, \valid$19 , \last$23 , usb_clk);
   wire \$1 ;
   wire \$2 ;
@@ -8984,7 +9027,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
   assign \$1  = clear_endpoint_halt_in[0] & clear_endpoint_halt_in[1];
   assign \$2  = clear_endpoint_halt_in[5:2] == 2'h3;
   assign reset_sequence = \$1  & \$2 ;
-  \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep.tx_manager  tx_manager (
+  \usb_iq_device.usb.USBMultibyteStreamInEndpoint_128368196823632.stream_ep.tx_manager  tx_manager (
     .ack(\ack$60 ),
     .active(active),
     .data_pid(tx_pid_toggle),
@@ -9049,8 +9092,8 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep.tx_manager (usb_rst, is_in, active, reset_sequence, \payload$34 , \ready$25 , new_token, ready_for_response, ready, ack, valid, last, payload, data_pid, first, nak, \valid$38 , \last$39 , usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$20  = 0;
+module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_128368196823632.stream_ep.tx_manager (usb_rst, is_in, active, reset_sequence, \payload$34 , \ready$25 , new_token, ready_for_response, ready, ack, valid, last, payload, data_pid, first, nak, \valid$38 , \last$39 , usb_clk);
+  reg \$auto$verilog_backend.cc:2355:dump_module$21  = 0;
   wire \$1 ;
   wire [7:0] \$10 ;
   wire \$11 ;
@@ -9436,7 +9479,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     first <= \$96 ;
   assign \$3  = ~ buffer_toggle;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -9446,7 +9489,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -9456,7 +9499,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -9466,7 +9509,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -9476,7 +9519,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (\$26 )
       1'h0:
@@ -9486,7 +9529,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (\$31 )
       1'h0:
@@ -9496,7 +9539,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (\$36 )
       1'h0:
@@ -9506,7 +9549,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (\$40 )
       1'h0:
@@ -9516,7 +9559,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -9526,7 +9569,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -9536,7 +9579,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -9546,7 +9589,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -9556,7 +9599,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (\$65 )
       1'h0:
@@ -9566,7 +9609,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -9576,7 +9619,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -9586,7 +9629,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (\$75 )
       1'h0:
@@ -9596,7 +9639,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (\$78 )
       1'h0:
@@ -9606,7 +9649,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$88  = data_pid;
     if (reset_sequence) begin
       \$88  = { 1'h0, \$1  };
@@ -9639,7 +9682,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$89  = \$signal ;
     casez ({ \$2 , 1'h0 })
       2'b1?:
@@ -9670,7 +9713,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$90  = \$signal$10 ;
     casez ({ \$2 , 1'h0 })
       2'b1?:
@@ -9707,7 +9750,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$91  = stream_ended_in_buffer0;
     if (\$8 ) begin
       casez (buffer_toggle)
@@ -9757,7 +9800,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$92  = stream_ended_in_buffer1;
     if (\$8 ) begin
       (* full_case = 32'd1 *)
@@ -9819,7 +9862,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$93  = fsm_state;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -9868,7 +9911,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$94  = buffer_toggle;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -9894,7 +9937,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$95  = send_position;
     casez (fsm_state)
       2'h0:
@@ -9911,7 +9954,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$96  = first;
     casez (fsm_state)
       2'h0:
@@ -9935,7 +9978,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$signature__addr$32  = 6'h00;
     casez (\$64 )
       1'h0:
@@ -9956,7 +9999,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$signature__addr$33  = 6'h00;
     (* full_case = 32'd1 *)
     casez (\$64 )
@@ -9983,7 +10026,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$signature__en  = 1'h0;
     casez (buffer_toggle)
       1'h0:
@@ -9991,7 +10034,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \$signature__en$8  = 1'h0;
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
@@ -10002,7 +10045,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     nak = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -10010,7 +10053,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \valid$38  = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -10031,7 +10074,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     \last$39  = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -10052,7 +10095,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$20 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
     (* full_case = 32'd1 *)
     casez (buffer_toggle)
       1'h0:
@@ -10084,8 +10127,8 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_124707410239920.stream_ep
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_ping, ack, nak, \valid$35 , \payload$37 , endpoint, ready_for_response, complete_in, invalid_in, \port$2277$3 , next, valid, payload, rx_ready_for_response, clear_endpoint_halt_in, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$21  = 0;
+module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, is_out, is_ping, ack, nak, \valid$35 , \payload$37 , read_en, endpoint, ready_for_response, complete_in, invalid_in, \port$2271$3 , next, valid, payload, rx_ready_for_response, clear_endpoint_halt_in, usb_clk);
+  reg \$auto$verilog_backend.cc:2355:dump_module$22  = 0;
   wire \$1 ;
   wire \$10 ;
   wire \$100 ;
@@ -10254,8 +10297,8 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
   output [7:0] \payload$37 ;
   wire [7:0] \payload$37 ;
   wire [7:0] \payload$5 ;
-  input \port$2277$3 ;
-  wire \port$2277$3 ;
+  input \port$2271$3 ;
+  wire \port$2271$3 ;
   wire read_commit;
   wire [9:0] read_data;
   input read_en;
@@ -10292,7 +10335,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
   assign \$5  = first & \$4 ;
   assign \$6  = endpoint == 2'h2;
   assign \$7  = \$6  & is_out;
-  assign \$8  = \port$2277$3  == expected_data_toggle;
+  assign \$8  = \port$2271$3  == expected_data_toggle;
   assign \$9  = \$7  & \$8 ;
   assign \$10  = \$9  & \next$21 ;
   assign \$11  = \$10  & \valid$22 ;
@@ -10314,11 +10357,11 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
   assign \$24  = \$23  & rx_ready_for_response;
   assign \$25  = endpoint == 2'h2;
   assign \$26  = \$25  & is_out;
-  assign \$27  = \port$2277$3  == expected_data_toggle;
+  assign \$27  = \port$2271$3  == expected_data_toggle;
   assign \$28  = \$26  & \$27 ;
   assign \$29  = endpoint == 2'h2;
   assign \$30  = \$29  & is_out;
-  assign \$31  = \port$2277$3  == expected_data_toggle;
+  assign \$31  = \port$2271$3  == expected_data_toggle;
   assign \$32  = \$30  & \$31 ;
   assign \$33  = \$32  & \next$21 ;
   assign \$34  = \$33  & \valid$22 ;
@@ -10340,7 +10383,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
   assign \$50  = \$49  & rx_ready_for_response;
   assign \$51  = endpoint == 2'h2;
   assign \$52  = \$51  & is_out;
-  assign \$53  = \port$2277$3  == expected_data_toggle;
+  assign \$53  = \port$2271$3  == expected_data_toggle;
   assign \$54  = ~ \$53 ;
   assign \$55  = \$52  & \$54 ;
   assign \$56  = \$50  & \$55 ;
@@ -10351,11 +10394,11 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
   assign \$60  = \$59  & rx_ready_for_response;
   assign \$61  = endpoint == 2'h2;
   assign \$62  = \$61  & is_out;
-  assign \$63  = \port$2277$3  == expected_data_toggle;
+  assign \$63  = \port$2271$3  == expected_data_toggle;
   assign \$64  = \$62  & \$63 ;
   assign \$65  = endpoint == 2'h2;
   assign \$66  = \$65  & is_out;
-  assign \$67  = \port$2277$3  == expected_data_toggle;
+  assign \$67  = \port$2271$3  == expected_data_toggle;
   assign \$68  = \$66  & \$67 ;
   assign \$69  = \$68  & \next$21 ;
   assign \$70  = \$69  & \valid$22 ;
@@ -10368,7 +10411,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
   assign \$77  = \$60  & \$76 ;
   assign \$78  = endpoint == 2'h2;
   assign \$79  = \$78  & is_out;
-  assign \$80  = \port$2277$3  == expected_data_toggle;
+  assign \$80  = \port$2271$3  == expected_data_toggle;
   assign \$81  = ~ \$80 ;
   assign \$82  = \$79  & \$81 ;
   assign \$83  = ~ \$82 ;
@@ -10385,7 +10428,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
   assign \$92  = rx_cnt == 9'h1ff;
   assign \$93  = endpoint == 2'h2;
   assign \$94  = \$93  & is_out;
-  assign \$95  = \port$2277$3  == expected_data_toggle;
+  assign \$95  = \port$2271$3  == expected_data_toggle;
   assign \$96  = \$94  & \$95 ;
   assign \$97  = \$96  & \next$21 ;
   assign \$98  = \$97  & \valid$22 ;
@@ -10397,11 +10440,11 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
   assign \$104  = \$103  & rx_ready_for_response;
   assign \$105  = endpoint == 2'h2;
   assign \$106  = \$105  & is_out;
-  assign \$107  = \port$2277$3  == expected_data_toggle;
+  assign \$107  = \port$2271$3  == expected_data_toggle;
   assign \$108  = \$106  & \$107 ;
   assign \$109  = endpoint == 2'h2;
   assign \$110  = \$109  & is_out;
-  assign \$111  = \port$2277$3  == expected_data_toggle;
+  assign \$111  = \port$2271$3  == expected_data_toggle;
   assign \$112  = \$110  & \$111 ;
   assign \$113  = \$112  & \next$21 ;
   assign \$114  = \$113  & \valid$22 ;
@@ -10454,7 +10497,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
     .write_port__data(write_data)
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
     \$126  = rx_cnt;
     if (write_en) begin
       \$126  = \$91 [8:0];
@@ -10468,7 +10511,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
     \$127  = transfer_active;
     if (write_en) begin
       if (last) begin
@@ -10480,7 +10523,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
     \$128  = overflow;
     if (\$99 ) begin
       \$128  = 1'h1;
@@ -10492,7 +10535,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$21 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
     \$129  = expected_data_toggle;
     if (\$120 ) begin
       \$129  = \$121 ;
@@ -10509,7 +10552,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, read_en, is_out, is_pin
   assign \payload$5  = payload;
   assign rx_complete = complete_in;
   assign rx_invalid = invalid_in;
-  assign rx_pid_toggle = { 1'h0, \port$2277$3  };
+  assign rx_pid_toggle = { 1'h0, \port$2271$3  };
   assign \last$39  = read_data[8];
   assign \first$40  = read_data[9];
   assign ready = read_en;
@@ -10525,7 +10568,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, complete_in, invalid_in, \next$12 , \valid$11 , payload, valid, first, last, next, complete_out, invalid_out, \payload$18 , usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$22  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$23  = 0;
   wire \$1 ;
   reg \$10 ;
   reg \$11 ;
@@ -10612,7 +10655,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
   always @(posedge usb_clk)
     \payload$18  <= \$20 ;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
     \$9  = valid;
     casez (fsm_state)
       2'h0:
@@ -10625,7 +10668,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
     \$10  = first;
     casez (fsm_state)
       2'h0:
@@ -10647,7 +10690,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
     \$11  = last;
     casez (fsm_state)
       2'h0:
@@ -10664,7 +10707,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
     \$12  = next;
     casez (fsm_state)
       2'h0:
@@ -10687,7 +10730,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
     \$13  = buffered_complete;
     casez (fsm_state)
       2'h0:
@@ -10700,7 +10743,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
     \$14  = buffered_invalid;
     casez (fsm_state)
       2'h0:
@@ -10713,7 +10756,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
     \$15  = complete_out;
     casez (fsm_state)
       2'h0:
@@ -10728,7 +10771,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
     \$16  = invalid_out;
     casez (fsm_state)
       2'h0:
@@ -10743,7 +10786,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
     \$17  = buffered_byte;
     casez (fsm_state)
       2'h0:
@@ -10760,7 +10803,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
     \$18  = is_first_byte;
     casez (fsm_state)
       2'h0:
@@ -10777,7 +10820,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
     \$19  = fsm_state;
     casez (fsm_state)
       2'h0:
@@ -10796,7 +10839,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$22 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
     \$20  = \payload$18 ;
     casez (fsm_state)
       2'h0:
@@ -10818,8 +10861,8 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.boundary_detector (usb_rst, compl
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBStreamOutEndpoint.fifo (usb_rst, read_en, write_en, write_commit, write_discard, empty, full, read_data, write_port__data, space_available, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$23  = 0;
+module \usb_iq_device.usb.USBStreamOutEndpoint.fifo (usb_rst, write_en, write_commit, write_discard, empty, full, read_data, read_en, write_port__data, space_available, usb_clk);
+  reg \$auto$verilog_backend.cc:2355:dump_module$24  = 0;
   wire \$1 ;
   wire [12:0] \$10 ;
   wire [11:0] \$11 ;
@@ -11941,7 +11984,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.fifo (usb_rst, read_en, write_en,
   always @(posedge usb_clk)
     committed_read_pointer <= \$20 ;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$24 ) begin end
     (* full_case = 32'd1 *)
     if (\$2 ) begin
       next_write_pointer = 11'h000;
@@ -11950,7 +11993,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.fifo (usb_rst, read_en, write_en,
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$24 ) begin end
     (* full_case = 32'd1 *)
     if (\$4 ) begin
       next_read_pointer = 11'h000;
@@ -11959,7 +12002,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.fifo (usb_rst, read_en, write_en,
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$24 ) begin end
     (* full_case = 32'd1 *)
     if (\$7 ) begin
       read_port__addr = next_read_pointer;
@@ -11968,7 +12011,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.fifo (usb_rst, read_en, write_en,
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$24 ) begin end
     (* full_case = 32'd1 *)
     if (full) begin
       space_available = 11'h000;
@@ -11979,7 +12022,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.fifo (usb_rst, read_en, write_en,
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$24 ) begin end
     \$17  = write_port__addr;
     if (\$14 ) begin
       \$17  = next_write_pointer;
@@ -11992,7 +12035,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.fifo (usb_rst, read_en, write_en,
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$24 ) begin end
     \$18  = committed_write_pointer;
     if (write_commit) begin
       \$18  = write_port__addr;
@@ -12002,7 +12045,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.fifo (usb_rst, read_en, write_en,
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$24 ) begin end
     \$19  = current_read_pointer;
     if (\$16 ) begin
       \$19  = next_read_pointer;
@@ -12012,7 +12055,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.fifo (usb_rst, read_en, write_en,
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$23 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$24 ) begin end
     \$20  = current_read_pointer;
     if (usb_rst) begin
       \$20  = 11'h000;
@@ -12026,8 +12069,8 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.fifo (usb_rst, read_en, write_en,
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en, is_out, is_ping, ack, nak, \valid$35 , \payload$37 , endpoint, ready_for_response, complete_in, invalid_in, \port$2277$3 , next, valid, payload, rx_ready_for_response, clear_endpoint_halt_in, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$24  = 0;
+module \usb_iq_device.usb.USBStreamOutEndpoint_128368197052144 (usb_rst, read_en, is_out, is_ping, ack, nak, \valid$35 , \payload$37 , endpoint, ready_for_response, complete_in, invalid_in, \port$2271$3 , next, valid, payload, rx_ready_for_response, clear_endpoint_halt_in, usb_clk);
+  reg \$auto$verilog_backend.cc:2355:dump_module$25  = 0;
   wire \$1 ;
   wire \$10 ;
   wire \$100 ;
@@ -12196,8 +12239,8 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
   output [7:0] \payload$37 ;
   wire [7:0] \payload$37 ;
   wire [7:0] \payload$5 ;
-  input \port$2277$3 ;
-  wire \port$2277$3 ;
+  input \port$2271$3 ;
+  wire \port$2271$3 ;
   wire read_commit;
   wire [9:0] read_data;
   input read_en;
@@ -12234,7 +12277,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
   assign \$5  = first & \$4 ;
   assign \$6  = endpoint == 2'h3;
   assign \$7  = \$6  & is_out;
-  assign \$8  = \port$2277$3  == expected_data_toggle;
+  assign \$8  = \port$2271$3  == expected_data_toggle;
   assign \$9  = \$7  & \$8 ;
   assign \$10  = \$9  & \next$21 ;
   assign \$11  = \$10  & \valid$22 ;
@@ -12256,11 +12299,11 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
   assign \$24  = \$23  & rx_ready_for_response;
   assign \$25  = endpoint == 2'h3;
   assign \$26  = \$25  & is_out;
-  assign \$27  = \port$2277$3  == expected_data_toggle;
+  assign \$27  = \port$2271$3  == expected_data_toggle;
   assign \$28  = \$26  & \$27 ;
   assign \$29  = endpoint == 2'h3;
   assign \$30  = \$29  & is_out;
-  assign \$31  = \port$2277$3  == expected_data_toggle;
+  assign \$31  = \port$2271$3  == expected_data_toggle;
   assign \$32  = \$30  & \$31 ;
   assign \$33  = \$32  & \next$21 ;
   assign \$34  = \$33  & \valid$22 ;
@@ -12282,7 +12325,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
   assign \$50  = \$49  & rx_ready_for_response;
   assign \$51  = endpoint == 2'h3;
   assign \$52  = \$51  & is_out;
-  assign \$53  = \port$2277$3  == expected_data_toggle;
+  assign \$53  = \port$2271$3  == expected_data_toggle;
   assign \$54  = ~ \$53 ;
   assign \$55  = \$52  & \$54 ;
   assign \$56  = \$50  & \$55 ;
@@ -12293,11 +12336,11 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
   assign \$60  = \$59  & rx_ready_for_response;
   assign \$61  = endpoint == 2'h3;
   assign \$62  = \$61  & is_out;
-  assign \$63  = \port$2277$3  == expected_data_toggle;
+  assign \$63  = \port$2271$3  == expected_data_toggle;
   assign \$64  = \$62  & \$63 ;
   assign \$65  = endpoint == 2'h3;
   assign \$66  = \$65  & is_out;
-  assign \$67  = \port$2277$3  == expected_data_toggle;
+  assign \$67  = \port$2271$3  == expected_data_toggle;
   assign \$68  = \$66  & \$67 ;
   assign \$69  = \$68  & \next$21 ;
   assign \$70  = \$69  & \valid$22 ;
@@ -12310,7 +12353,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
   assign \$77  = \$60  & \$76 ;
   assign \$78  = endpoint == 2'h3;
   assign \$79  = \$78  & is_out;
-  assign \$80  = \port$2277$3  == expected_data_toggle;
+  assign \$80  = \port$2271$3  == expected_data_toggle;
   assign \$81  = ~ \$80 ;
   assign \$82  = \$79  & \$81 ;
   assign \$83  = ~ \$82 ;
@@ -12327,7 +12370,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
   assign \$92  = rx_cnt == 6'h3f;
   assign \$93  = endpoint == 2'h3;
   assign \$94  = \$93  & is_out;
-  assign \$95  = \port$2277$3  == expected_data_toggle;
+  assign \$95  = \port$2271$3  == expected_data_toggle;
   assign \$96  = \$94  & \$95 ;
   assign \$97  = \$96  & \next$21 ;
   assign \$98  = \$97  & \valid$22 ;
@@ -12339,11 +12382,11 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
   assign \$104  = \$103  & rx_ready_for_response;
   assign \$105  = endpoint == 2'h3;
   assign \$106  = \$105  & is_out;
-  assign \$107  = \port$2277$3  == expected_data_toggle;
+  assign \$107  = \port$2271$3  == expected_data_toggle;
   assign \$108  = \$106  & \$107 ;
   assign \$109  = endpoint == 2'h3;
   assign \$110  = \$109  & is_out;
-  assign \$111  = \port$2277$3  == expected_data_toggle;
+  assign \$111  = \port$2271$3  == expected_data_toggle;
   assign \$112  = \$110  & \$111 ;
   assign \$113  = \$112  & \next$21 ;
   assign \$114  = \$113  & \valid$22 ;
@@ -12366,7 +12409,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
     overflow <= \$128 ;
   always @(posedge usb_clk)
     expected_data_toggle <= \$129 ;
-  \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector  boundary_detector (
+  \usb_iq_device.usb.USBStreamOutEndpoint_128368197052144.boundary_detector  boundary_detector (
     .complete_in(complete_in),
     .complete_out(complete_out),
     .first(first),
@@ -12382,7 +12425,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
     .valid(\valid$22 ),
     .\valid$11 (valid)
   );
-  \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.fifo  fifo (
+  \usb_iq_device.usb.USBStreamOutEndpoint_128368197052144.fifo  fifo (
     .empty(empty),
     .full(full),
     .read_data(read_data),
@@ -12396,7 +12439,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
     .write_port__data(write_data)
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$24 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
     \$126  = rx_cnt;
     if (write_en) begin
       \$126  = \$91 [5:0];
@@ -12410,7 +12453,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$24 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
     \$127  = transfer_active;
     if (write_en) begin
       if (last) begin
@@ -12422,7 +12465,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$24 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
     \$128  = overflow;
     if (\$99 ) begin
       \$128  = 1'h1;
@@ -12434,7 +12477,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$24 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
     \$129  = expected_data_toggle;
     if (\$120 ) begin
       \$129  = \$121 ;
@@ -12451,7 +12494,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
   assign \payload$5  = payload;
   assign rx_complete = complete_in;
   assign rx_invalid = invalid_in;
-  assign rx_pid_toggle = { 1'h0, \port$2277$3  };
+  assign rx_pid_toggle = { 1'h0, \port$2271$3  };
   assign \last$39  = read_data[8];
   assign \first$40  = read_data[9];
   assign ready = read_en;
@@ -12466,8 +12509,8 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552 (usb_rst, read_en
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector (usb_rst, complete_in, invalid_in, \next$12 , \valid$11 , payload, valid, first, last, next, complete_out, invalid_out, \payload$18 , usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$25  = 0;
+module \usb_iq_device.usb.USBStreamOutEndpoint_128368197052144.boundary_detector (usb_rst, complete_in, invalid_in, \next$12 , \valid$11 , payload, valid, first, last, next, complete_out, invalid_out, \payload$18 , usb_clk);
+  reg \$auto$verilog_backend.cc:2355:dump_module$26  = 0;
   wire \$1 ;
   reg \$10 ;
   reg \$11 ;
@@ -12554,7 +12597,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
   always @(posedge usb_clk)
     \payload$18  <= \$20 ;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
     \$9  = valid;
     casez (fsm_state)
       2'h0:
@@ -12567,7 +12610,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
     \$10  = first;
     casez (fsm_state)
       2'h0:
@@ -12589,7 +12632,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
     \$11  = last;
     casez (fsm_state)
       2'h0:
@@ -12606,7 +12649,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
     \$12  = next;
     casez (fsm_state)
       2'h0:
@@ -12629,7 +12672,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
     \$13  = buffered_complete;
     casez (fsm_state)
       2'h0:
@@ -12642,7 +12685,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
     \$14  = buffered_invalid;
     casez (fsm_state)
       2'h0:
@@ -12655,7 +12698,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
     \$15  = complete_out;
     casez (fsm_state)
       2'h0:
@@ -12670,7 +12713,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
     \$16  = invalid_out;
     casez (fsm_state)
       2'h0:
@@ -12685,7 +12728,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
     \$17  = buffered_byte;
     casez (fsm_state)
       2'h0:
@@ -12702,7 +12745,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
     \$18  = is_first_byte;
     casez (fsm_state)
       2'h0:
@@ -12719,7 +12762,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
     \$19  = fsm_state;
     casez (fsm_state)
       2'h0:
@@ -12738,7 +12781,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$25 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
     \$20  = \payload$18 ;
     casez (fsm_state)
       2'h0:
@@ -12760,8 +12803,8 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.boundary_detector
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.fifo (usb_rst, read_en, write_en, write_commit, write_discard, empty, full, read_data, write_port__data, space_available, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$26  = 0;
+module \usb_iq_device.usb.USBStreamOutEndpoint_128368197052144.fifo (usb_rst, read_en, write_en, write_commit, write_discard, empty, full, read_data, write_port__data, space_available, usb_clk);
+  reg \$auto$verilog_backend.cc:2355:dump_module$27  = 0;
   wire \$1 ;
   wire [8:0] \$10 ;
   wire [7:0] \$11 ;
@@ -12923,7 +12966,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.fifo (usb_rst, re
   always @(posedge usb_clk)
     committed_read_pointer <= \$20 ;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$27 ) begin end
     (* full_case = 32'd1 *)
     if (\$2 ) begin
       next_write_pointer = 7'h00;
@@ -12932,7 +12975,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.fifo (usb_rst, re
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$27 ) begin end
     (* full_case = 32'd1 *)
     if (\$4 ) begin
       next_read_pointer = 7'h00;
@@ -12941,7 +12984,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.fifo (usb_rst, re
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$27 ) begin end
     (* full_case = 32'd1 *)
     if (\$7 ) begin
       read_port__addr = next_read_pointer;
@@ -12950,7 +12993,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.fifo (usb_rst, re
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$27 ) begin end
     (* full_case = 32'd1 *)
     if (full) begin
       space_available = 7'h00;
@@ -12961,7 +13004,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.fifo (usb_rst, re
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$27 ) begin end
     \$17  = write_port__addr;
     if (\$14 ) begin
       \$17  = next_write_pointer;
@@ -12974,7 +13017,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.fifo (usb_rst, re
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$27 ) begin end
     \$18  = committed_write_pointer;
     if (write_commit) begin
       \$18  = write_port__addr;
@@ -12984,7 +13027,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.fifo (usb_rst, re
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$27 ) begin end
     \$19  = current_read_pointer;
     if (\$16 ) begin
       \$19  = next_read_pointer;
@@ -12994,7 +13037,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_124707411861552.fifo (usb_rst, re
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$26 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$27 ) begin end
     \$20  = current_read_pointer;
     if (usb_rst) begin
       \$20  = 7'h00;
@@ -13009,7 +13052,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.data_crc (usb_rst, tx_valid, output_crc, \start$4 , rx_data, rx_valid, start, \start$3 , tx_data, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$27  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$28  = 0;
   wire \$1 ;
   wire \$10 ;
   wire \$100 ;
@@ -13315,7 +13358,7 @@ module \usb_iq_device.usb.data_crc (usb_rst, tx_valid, output_crc, \start$4 , rx
   always @(posedge usb_clk)
     crc <= \$139 ;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$27 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$28 ) begin end
     \$139  = crc;
     if (\$2 ) begin
       \$139  = 16'hffff;
@@ -13335,10 +13378,10 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_ping, crc, \ack$214 , \nak$220 , \stall$226 , start, \start$238 , \valid$204 , first, last, \payload$269 , \ack$217 , \nak$223 , \ack$218 , \nak$224 , \payload$273 , active_address
-, active_config, speed, new_frame, new_token, frame, pid, address, endpoint, ready_for_response, ready, rx_complete, rx_invalid, \port$2277$3 , next, valid, payload, rx_ready_for_response, ack, nak, stall, nyet
-, tx_allowed, tx_timeout, rx_timeout, \address_changed$185 , new_address, \config_changed$197 , new_config, clear_endpoint_halt_in, tx_pid_toggle, \payload$210 , \ack$215 , \start$239 , \start$233 , \valid$249 , \first$263 , \last$264 , \payload$265 , \port$2433$0 , \nak$221 , \stall$227 , address_changed
+, active_config, speed, new_frame, new_token, frame, pid, address, endpoint, ready_for_response, ready, rx_complete, rx_invalid, \port$2271$3 , next, valid, payload, rx_ready_for_response, ack, nak, stall, nyet
+, tx_allowed, tx_timeout, rx_timeout, \address_changed$185 , new_address, \config_changed$197 , new_config, clear_endpoint_halt_in, tx_pid_toggle, \payload$210 , \ack$215 , \start$239 , \start$233 , \valid$249 , \first$263 , \last$264 , \payload$265 , \port$2427$0 , \nak$221 , \stall$227 , address_changed
 , \new_address$187 , config_changed, \new_config$199 , \clear_endpoint_halt_out$244 , \tx_pid_toggle$257 , \first$267 , \nak$222 , \valid$251 , \last$268 , \tx_pid_toggle$260 , \first$271 , \nak$225 , \valid$254 , \last$272 , usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$28  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$29  = 0;
   wire \$1 ;
   wire \$10 ;
   wire \$11 ;
@@ -13634,10 +13677,10 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   wire [3:0] \pid$17 ;
   wire [3:0] \pid$68 ;
   wire [3:0] \pid$98 ;
-  input \port$2277$3 ;
-  wire \port$2277$3 ;
-  input \port$2433$0 ;
-  wire \port$2433$0 ;
+  input \port$2271$3 ;
+  wire \port$2271$3 ;
+  input \port$2427$0 ;
+  wire \port$2427$0 ;
   input ready;
   wire ready;
   wire \ready$213 ;
@@ -13799,38 +13842,38 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
     .\valid$5 (\valid$254 )
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$28 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$29 ) begin end
     \address_changed$185  = 1'h0;
     if (address_changed) begin
       \address_changed$185  = address_changed;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$28 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$29 ) begin end
     new_address = 7'h00;
     if (address_changed) begin
       new_address = \new_address$187 ;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$28 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$29 ) begin end
     \config_changed$197  = 1'h0;
     if (config_changed) begin
       \config_changed$197  = config_changed;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$28 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$29 ) begin end
     new_config = 8'h00;
     if (config_changed) begin
       new_config = \new_config$199 ;
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$28 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$29 ) begin end
     tx_pid_toggle = 2'h0;
     if (\$36 ) begin
-      tx_pid_toggle = { 1'h0, \port$2433$0  };
+      tx_pid_toggle = { 1'h0, \port$2427$0  };
     end else if (\$37 ) begin
       tx_pid_toggle = \tx_pid_toggle$257 ;
     end else if (\$38 ) begin
@@ -13842,7 +13885,7 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$28 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$29 ) begin end
     \$41  = { \valid$254 , 2'h0, \valid$251 , \valid$249  };
     if (usb_rst) begin
       \$41  = 5'h00;
@@ -13874,8 +13917,8 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   assign \rx_complete$47  = rx_complete;
   assign \rx_ready_for_response$49  = rx_ready_for_response;
   assign \rx_invalid$51  = rx_invalid;
-  assign rx_pid_toggle = { 1'h0, \port$2277$3  };
-  assign \rx_pid_toggle$53  = { 1'h0, \port$2277$3  };
+  assign rx_pid_toggle = { 1'h0, \port$2271$3  };
+  assign \rx_pid_toggle$53  = { 1'h0, \port$2271$3  };
   assign \speed$55  = speed;
   assign \active_config$57  = active_config;
   assign \active_address$59  = active_address;
@@ -13905,7 +13948,7 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   assign \rx_complete$83  = rx_complete;
   assign \rx_ready_for_response$84  = rx_ready_for_response;
   assign \rx_invalid$85  = rx_invalid;
-  assign \rx_pid_toggle$86  = { 1'h0, \port$2277$3  };
+  assign \rx_pid_toggle$86  = { 1'h0, \port$2271$3  };
   assign \speed$87  = speed;
   assign \active_config$88  = active_config;
   assign \active_address$89  = active_address;
@@ -13935,7 +13978,7 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   assign \rx_complete$113  = rx_complete;
   assign \rx_ready_for_response$114  = rx_ready_for_response;
   assign \rx_invalid$115  = rx_invalid;
-  assign \rx_pid_toggle$116  = { 1'h0, \port$2277$3  };
+  assign \rx_pid_toggle$116  = { 1'h0, \port$2271$3  };
   assign \speed$117  = speed;
   assign \active_config$118  = active_config;
   assign \active_address$119  = active_address;
@@ -13965,7 +14008,7 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   assign \rx_complete$143  = rx_complete;
   assign \rx_ready_for_response$144  = rx_ready_for_response;
   assign \rx_invalid$145  = rx_invalid;
-  assign \rx_pid_toggle$146  = { 1'h0, \port$2277$3  };
+  assign \rx_pid_toggle$146  = { 1'h0, \port$2271$3  };
   assign \speed$147  = speed;
   assign \active_config$148  = active_config;
   assign \active_address$149  = active_address;
@@ -13995,7 +14038,7 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   assign \rx_complete$173  = rx_complete;
   assign \rx_ready_for_response$174  = rx_ready_for_response;
   assign \rx_invalid$175  = rx_invalid;
-  assign \rx_pid_toggle$176  = { 1'h0, \port$2277$3  };
+  assign \rx_pid_toggle$176  = { 1'h0, \port$2271$3  };
   assign \speed$177  = speed;
   assign \active_config$178  = active_config;
   assign \active_address$179  = active_address;
@@ -14040,7 +14083,7 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   assign \clear_endpoint_halt_out$248  = 6'h00;
   assign \valid$252  = 1'h0;
   assign \valid$253  = 1'h0;
-  assign \tx_pid_toggle$256  = { 1'h0, \port$2433$0  };
+  assign \tx_pid_toggle$256  = { 1'h0, \port$2427$0  };
   assign \tx_pid_toggle$258  = 2'h0;
   assign \tx_pid_toggle$259  = 2'h0;
   assign \ready$266  = ready;
@@ -14122,7 +14165,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.endpoint_mux.tx_mux (first, last, \payload$9 , \payload$12 , ready, payload, valid, \first$15 , \last$21 , \payload$8 , \first$16 , \valid$2 , \last$22 , \first$19 , \valid$5 , \last$25 , \valid$13 );
-  reg \$auto$verilog_backend.cc:2355:dump_module$29  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$30  = 0;
   wire \$1 ;
   wire \$10 ;
   wire \$11 ;
@@ -14195,7 +14238,7 @@ module \usb_iq_device.usb.endpoint_mux.tx_mux (first, last, \payload$9 , \payloa
     .o(o)
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$29 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$30 ) begin end
     payload = 8'h00;
     casez (o)
       3'h0:
@@ -14241,14 +14284,14 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.endpoint_mux.tx_mux.encoder (o, i);
-  reg \$auto$verilog_backend.cc:2355:dump_module$30  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$31  = 0;
   input [4:0] i;
   wire [4:0] i;
   reg n;
   output [2:0] o;
   reg [2:0] o;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$30 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$31 ) begin end
     o = 3'h0;
     casez (i)
       5'h01:
@@ -14264,7 +14307,7 @@ module \usb_iq_device.usb.endpoint_mux.tx_mux.encoder (o, i);
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$30 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$31 ) begin end
     n = 1'h0;
     (* full_case = 32'd1 *)
     casez (i)
@@ -14286,7 +14329,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.handshake_detector (usb_rst, rx_active, rx_data, rx_valid, ack, nak, stall, nyet, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$31  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$32  = 0;
   wire \$1 ;
   wire \$10 ;
   wire \$11 ;
@@ -14352,7 +14395,7 @@ module \usb_iq_device.usb.handshake_detector (usb_rst, rx_active, rx_data, rx_va
   always @(posedge usb_clk)
     active_pid <= \$19 ;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$31 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$32 ) begin end
     \$14  = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -14369,7 +14412,7 @@ module \usb_iq_device.usb.handshake_detector (usb_rst, rx_active, rx_data, rx_va
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$31 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$32 ) begin end
     \$15  = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -14386,7 +14429,7 @@ module \usb_iq_device.usb.handshake_detector (usb_rst, rx_active, rx_data, rx_va
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$31 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$32 ) begin end
     \$16  = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -14403,7 +14446,7 @@ module \usb_iq_device.usb.handshake_detector (usb_rst, rx_active, rx_data, rx_va
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$31 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$32 ) begin end
     \$17  = 1'h0;
     casez (fsm_state)
       2'h0:
@@ -14420,7 +14463,7 @@ module \usb_iq_device.usb.handshake_detector (usb_rst, rx_active, rx_data, rx_va
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$31 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$32 ) begin end
     \$18  = fsm_state;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -14455,7 +14498,7 @@ module \usb_iq_device.usb.handshake_detector (usb_rst, rx_active, rx_data, rx_va
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$31 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$32 ) begin end
     \$19  = active_pid;
     casez (fsm_state)
       2'h0:
@@ -14476,7 +14519,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.handshake_generator (usb_rst, issue_ack, issue_nak, issue_stall, ready, valid, data, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$32  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$33  = 0;
   wire \$1 ;
   wire \$2 ;
   reg [7:0] \$3 ;
@@ -14504,7 +14547,7 @@ module \usb_iq_device.usb.handshake_generator (usb_rst, issue_ack, issue_nak, is
   always @(posedge usb_clk)
     data <= \$3 ;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$32 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
     \$4  = fsm_state;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -14530,7 +14573,7 @@ module \usb_iq_device.usb.handshake_generator (usb_rst, issue_ack, issue_nak, is
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$32 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
     (* full_case = 32'd1 *)
     casez (fsm_state)
       1'h0:
@@ -14540,7 +14583,7 @@ module \usb_iq_device.usb.handshake_generator (usb_rst, issue_ack, issue_nak, is
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$32 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
     \$3  = data;
     casez (fsm_state)
       1'h0:
@@ -14565,7 +14608,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, packet_complete, crc_mismatch, active_pid, next, start, valid, payload, \start$19 , ready_for_response, tx_allowed, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$33  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$34  = 0;
   wire \$1 ;
   wire \$10 ;
   wire \$11 ;
@@ -14666,7 +14709,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
   always @(posedge usb_clk)
     packet_id <= \$27 ;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     \$20  = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -14689,7 +14732,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     \$21  = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -14714,7 +14757,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     \$22  = fsm_state;
     casez (fsm_state)
       3'h0:
@@ -14770,7 +14813,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     \$23  = active_pid;
     casez (fsm_state)
       3'h0:
@@ -14788,7 +14831,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     \$24  = data_pipeline;
     casez (fsm_state)
       3'h0:
@@ -14815,7 +14858,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     \$25  = last_byte_crc;
     casez (fsm_state)
       3'h0:
@@ -14840,7 +14883,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     \$26  = last_word_crc;
     casez (fsm_state)
       3'h0:
@@ -14863,7 +14906,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     \$27  = packet_id;
     casez (fsm_state)
       3'h0:
@@ -14886,7 +14929,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     next = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -14904,7 +14947,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     start = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -14914,7 +14957,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     valid = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -14930,7 +14973,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     payload = 8'h00;
     casez (fsm_state)
       3'h0:
@@ -14948,7 +14991,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     \start$19  = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -14968,7 +15011,7 @@ module \usb_iq_device.usb.receiver (usb_rst, crc, rx_active, rx_data, rx_valid, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$33 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
     ready_for_response = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -14991,7 +15034,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, low_speed_only, full_speed_only, line_state, current_speed, operating_mode, termination_select, bus_reset, valid, data, suspended, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$34  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$35  = 0;
   wire [18:0] \$1 ;
   wire \$10 ;
   wire \$11 ;
@@ -15196,7 +15239,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
   assign \$18  = timer == 18'h249f0;
   assign \$19  = line_state == 2'h2;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     \$72  = \$1 [17:0];
     casez (fsm_state)
       4'h0:
@@ -15273,7 +15316,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     \$73  = \$2 [17:0];
     casez (fsm_state)
       4'h0:
@@ -15333,7 +15376,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     \$74  = current_speed;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -15386,7 +15429,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     \$75  = fsm_state;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -15530,7 +15573,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     \$76  = was_hs_pre_suspend;
     casez (fsm_state)
       4'h0:
@@ -15573,7 +15616,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     \$77  = operating_mode;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -15622,7 +15665,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     \$78  = termination_select;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -15668,7 +15711,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     \$79  = valid_pairs;
     casez (fsm_state)
       4'h0:
@@ -15707,7 +15750,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     \$80  = tddis;
     (* full_case = 32'd1 *)
     casez (fsm_state)
@@ -15756,7 +15799,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     (* full_case = 32'd1 *)
     if (\$45 ) begin
       bus_idle = \$47 ;
@@ -15767,7 +15810,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     bus_reset = 1'h0;
     casez (fsm_state)
       4'h0:
@@ -15820,7 +15863,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     valid = 1'h0;
     casez (fsm_state)
       4'h0:
@@ -15840,7 +15883,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     data = 8'h00;
     casez (fsm_state)
       4'h0:
@@ -15860,7 +15903,7 @@ module \usb_iq_device.usb.reset_sequencer (usb_rst, vbus_connected, disconnect, 
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$34 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
     suspended = 1'h0;
     casez (fsm_state)
       4'h0:
@@ -15902,7 +15945,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.timer (usb_rst, \start$3 , speed, start, rx_to_tx_at_min, rx_to_tx_at_max, tx_to_rx_timeout, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$35  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$36  = 0;
   wire \$1 ;
   wire \$2 ;
   wire [5:0] \$3 ;
@@ -15946,7 +15989,7 @@ module \usb_iq_device.usb.timer (usb_rst, \start$3 , speed, start, rx_to_tx_at_m
   always @(posedge usb_clk)
     counter <= \$9 ;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
     \$9  = counter;
     if (\$1 ) begin
       \$9  = 5'h00;
@@ -15958,7 +16001,7 @@ module \usb_iq_device.usb.timer (usb_rst, \start$3 , speed, start, rx_to_tx_at_m
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
     rx_to_tx_at_min = 1'h0;
     if (\$4 ) begin
     end else if (\$5 ) begin
@@ -15966,7 +16009,7 @@ module \usb_iq_device.usb.timer (usb_rst, \start$3 , speed, start, rx_to_tx_at_m
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
     rx_to_tx_at_max = 1'h0;
     if (\$4 ) begin
     end else if (\$5 ) begin
@@ -15974,7 +16017,7 @@ module \usb_iq_device.usb.timer (usb_rst, \start$3 , speed, start, rx_to_tx_at_m
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$35 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
     tx_to_rx_timeout = 1'h0;
     if (\$4 ) begin
     end else if (\$5 ) begin
@@ -15991,7 +16034,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.token_detector (usb_rst, is_in, is_out, is_setup, is_ping, rx_active, rx_data, rx_valid, address, speed, new_frame, new_token, frame, pid, \address$22 , endpoint, ready_for_response, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$36  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$37  = 0;
   wire \$1 ;
   wire \$10 ;
   wire \$11 ;
@@ -16175,7 +16218,7 @@ module \usb_iq_device.usb.token_detector (usb_rst, is_in, is_out, is_setup, is_p
     .usb_rst(usb_rst)
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
     start = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -16199,7 +16242,7 @@ module \usb_iq_device.usb.token_detector (usb_rst, is_in, is_out, is_setup, is_p
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
     \$52  = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -16222,7 +16265,7 @@ module \usb_iq_device.usb.token_detector (usb_rst, is_in, is_out, is_setup, is_p
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
     \$53  = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -16249,7 +16292,7 @@ module \usb_iq_device.usb.token_detector (usb_rst, is_in, is_out, is_setup, is_p
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
     \$54  = fsm_state;
     casez (fsm_state)
       3'h0:
@@ -16300,7 +16343,7 @@ module \usb_iq_device.usb.token_detector (usb_rst, is_in, is_out, is_setup, is_p
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
     \$55  = current_pid;
     casez (fsm_state)
       3'h0:
@@ -16318,7 +16361,7 @@ module \usb_iq_device.usb.token_detector (usb_rst, is_in, is_out, is_setup, is_p
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
     \$56  = token_data;
     casez (fsm_state)
       3'h0:
@@ -16343,7 +16386,7 @@ module \usb_iq_device.usb.token_detector (usb_rst, is_in, is_out, is_setup, is_p
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
     \$57  = frame;
     casez (fsm_state)
       3'h0:
@@ -16366,7 +16409,7 @@ module \usb_iq_device.usb.token_detector (usb_rst, is_in, is_out, is_setup, is_p
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
     \$58  = pid;
     casez (fsm_state)
       3'h0:
@@ -16396,7 +16439,7 @@ module \usb_iq_device.usb.token_detector (usb_rst, is_in, is_out, is_setup, is_p
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
     \$59  = \address$22 ;
     casez (fsm_state)
       3'h0:
@@ -16423,7 +16466,7 @@ module \usb_iq_device.usb.token_detector (usb_rst, is_in, is_out, is_setup, is_p
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$36 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
     \$60  = endpoint;
     casez (fsm_state)
       3'h0:
@@ -16455,7 +16498,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.token_detector.timer (usb_rst, speed, start, rx_to_tx_at_min, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$37  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$38  = 0;
   wire \$1 ;
   wire [5:0] \$2 ;
   wire \$3 ;
@@ -16490,7 +16533,7 @@ module \usb_iq_device.usb.token_detector.timer (usb_rst, speed, start, rx_to_tx_
     counter <= \$8 ;
   assign \$1  = counter < 5'h11;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
     \$8  = counter;
     if (start) begin
       \$8  = 5'h00;
@@ -16502,7 +16545,7 @@ module \usb_iq_device.usb.token_detector.timer (usb_rst, speed, start, rx_to_tx_
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
     rx_to_tx_at_min = 1'h0;
     if (\$3 ) begin
     end else if (\$4 ) begin
@@ -16510,7 +16553,7 @@ module \usb_iq_device.usb.token_detector.timer (usb_rst, speed, start, rx_to_tx_
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
     rx_to_tx_at_max = 1'h0;
     if (\$3 ) begin
     end else if (\$4 ) begin
@@ -16518,7 +16561,7 @@ module \usb_iq_device.usb.token_detector.timer (usb_rst, speed, start, rx_to_tx_
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$37 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
     tx_to_rx_timeout = 1'h0;
     if (\$3 ) begin
     end else if (\$4 ) begin
@@ -16532,7 +16575,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.transmitter (usb_rst, crc, \valid$6 , first, last, \ready$8 , ready, start, data, valid, data_pid, payload, usb_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$38  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$39  = 0;
   wire \$1 ;
   wire \$10 ;
   wire \$11 ;
@@ -16597,7 +16640,7 @@ module \usb_iq_device.usb.transmitter (usb_rst, crc, \valid$6 , first, last, \re
   always @(posedge usb_clk)
     remaining_crc <= \$15 ;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$39 ) begin end
     (* full_case = 32'd1 *)
     casez (data_pid)
       2'h0:
@@ -16611,7 +16654,7 @@ module \usb_iq_device.usb.transmitter (usb_rst, crc, \valid$6 , first, last, \re
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$39 ) begin end
     ready = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -16623,7 +16666,7 @@ module \usb_iq_device.usb.transmitter (usb_rst, crc, \valid$6 , first, last, \re
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$39 ) begin end
     start = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -16633,7 +16676,7 @@ module \usb_iq_device.usb.transmitter (usb_rst, crc, \valid$6 , first, last, \re
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$39 ) begin end
     data = 8'h00;
     casez (fsm_state)
       3'h0:
@@ -16649,7 +16692,7 @@ module \usb_iq_device.usb.transmitter (usb_rst, crc, \valid$6 , first, last, \re
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$39 ) begin end
     valid = 1'h0;
     casez (fsm_state)
       3'h0:
@@ -16665,7 +16708,7 @@ module \usb_iq_device.usb.transmitter (usb_rst, crc, \valid$6 , first, last, \re
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$39 ) begin end
     \$12  = current_data_pid;
     casez (fsm_state)
       3'h0:
@@ -16676,7 +16719,7 @@ module \usb_iq_device.usb.transmitter (usb_rst, crc, \valid$6 , first, last, \re
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$39 ) begin end
     \$13  = is_zlp;
     casez (fsm_state)
       3'h0:
@@ -16691,7 +16734,7 @@ module \usb_iq_device.usb.transmitter (usb_rst, crc, \valid$6 , first, last, \re
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$39 ) begin end
     \$14  = fsm_state;
     casez (fsm_state)
       3'h0:
@@ -16727,7 +16770,7 @@ module \usb_iq_device.usb.transmitter (usb_rst, crc, \valid$6 , first, last, \re
     end
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$38 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$39 ) begin end
     \$15  = remaining_crc;
     casez (fsm_state)
       3'h0:
@@ -16747,7 +16790,7 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.tx_multiplexer (ready, valid, \data$6 , \data$7 , \valid$2 , \valid$3 , \data$8 , data, \valid$9 );
-  reg \$auto$verilog_backend.cc:2355:dump_module$39  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$40  = 0;
   wire \$1 ;
   wire \$2 ;
   output [7:0] data;
@@ -16780,7 +16823,7 @@ module \usb_iq_device.usb.tx_multiplexer (ready, valid, \data$6 , \data$7 , \val
     .o(o)
   );
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$39 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$40 ) begin end
     data = 8'h00;
     casez (o)
       2'h0:
@@ -16802,14 +16845,14 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.tx_multiplexer.encoder (o, i);
-  reg \$auto$verilog_backend.cc:2355:dump_module$40  = 0;
+  reg \$auto$verilog_backend.cc:2355:dump_module$41  = 0;
   input [2:0] i;
   wire [2:0] i;
   reg n;
   output [1:0] o;
   reg [1:0] o;
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$40 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$41 ) begin end
     o = 2'h0;
     casez (i)
       3'h1:
@@ -16821,7 +16864,7 @@ module \usb_iq_device.usb.tx_multiplexer.encoder (o, i);
     endcase
   end
   always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$40 ) begin end
+    if (\$auto$verilog_backend.cc:2355:dump_module$41 ) begin end
     n = 1'h0;
     (* full_case = 32'd1 *)
     casez (i)

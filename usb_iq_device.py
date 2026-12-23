@@ -100,6 +100,50 @@ def _make_descriptors():
 
 
 # ---------------------------------------------------------------------------
+# EP2 OUT byte stream → 64-bit words
+# ---------------------------------------------------------------------------
+
+class ByteToWordPacker(Elaboratable):
+    """
+    Packs 8 bytes (first byte in bits 7:0) into one 64-bit word.
+
+    A byte is consumed only when i_valid & i_ready; a word is held stable until
+    o_valid & o_ready. Sustains one byte per cycle.
+    """
+
+    def __init__(self):
+        self.i_data  = Signal(8)
+        self.i_valid = Signal()
+        self.i_ready = Signal()             # output
+        self.o_data  = Signal(64)           # output
+        self.o_valid = Signal()             # output
+        self.o_ready = Signal()
+
+    def elaborate(self, platform):
+        m = Module()
+
+        shift = Signal(56)   # bytes 0..6; byte 7 goes straight to o_data
+        count = Signal(3)    # counts 0..7
+
+        m.d.comb += self.i_ready.eq(self.o_ready | ~self.o_valid)
+
+        with m.If(self.o_ready):
+            m.d.sync += self.o_valid.eq(0)
+
+        with m.If(self.i_valid & self.i_ready):
+            m.d.sync += count.eq(count + 1)
+            with m.If(count == 7):
+                m.d.sync += [
+                    self.o_data .eq(Cat(shift, self.i_data)),
+                    self.o_valid.eq(1),
+                ]
+            with m.Else():
+                m.d.sync += shift.word_select(count, 8).eq(self.i_data)
+
+        return m
+
+
+# ---------------------------------------------------------------------------
 # Top-level module with flat ports for clean Verilog generation
 # ---------------------------------------------------------------------------
 
@@ -220,26 +264,14 @@ class USBIQTop(Elaboratable):
         usb.add_endpoint(ep_tx_out)
 
         # Assemble 8 consecutive bytes into one 64-bit word
-        tx_shift  = Signal(64)
-        tx_count  = Signal(3)   # counts 0..7
-        tx_data_v = Signal()
-
-        with m.If(ep_tx_out.stream.valid):
-            m.d.sync += [
-                tx_shift.word_select(tx_count, 8).eq(ep_tx_out.stream.payload),
-                tx_count.eq(tx_count + 1),
-            ]
-            with m.If(tx_count == 7):
-                m.d.sync += [
-                    self.tx_data .eq(tx_shift),
-                    tx_data_v    .eq(1),
-                ]
-            with m.Else():
-                m.d.sync += tx_data_v.eq(0)
-
+        m.submodules.tx_packer = tx_packer = ByteToWordPacker()
         m.d.comb += [
-            ep_tx_out.stream.ready.eq(self.tx_ready | ~tx_data_v),
-            self.tx_valid         .eq(tx_data_v),
+            tx_packer.i_data      .eq(ep_tx_out.stream.payload),
+            tx_packer.i_valid     .eq(ep_tx_out.stream.valid),
+            ep_tx_out.stream.ready.eq(tx_packer.i_ready),
+            self.tx_data          .eq(tx_packer.o_data),
+            self.tx_valid         .eq(tx_packer.o_valid),
+            tx_packer.o_ready     .eq(self.tx_ready),
         ]
 
         # ------------------------------------------------------------------
