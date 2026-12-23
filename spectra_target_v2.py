@@ -9,10 +9,13 @@ import sys
 import argparse
 
 from migen import *
+from migen.fhdl.specials import Tristate
+from migen.genlib.resetsync import AsyncResetSynchronizer
 
 from spectra_platform import Platform, DEVICES
 
 from litex.gen import *
+from litex.gen.genlib.misc import WaitTimer
 from litex.soc.cores.clock import *
 from litex.soc.integration.soc_core import *
 from litex.soc.integration.builder import *
@@ -325,6 +328,22 @@ class BaseSoC(SoCCore):
         usb_resp_cdc = stream.ClockDomainCrossing(usb_resp_layout(), cd_from="sys", cd_to="usb")
         self.submodules += usb_cmd_cdc, usb_resp_cdc
 
+        # ULPI data bus is shared: drive it only when LUNA says so.
+        ulpi_data_o  = Signal(8)
+        ulpi_data_i  = Signal(8)
+        ulpi_data_oe = Signal()
+        self.specials += Tristate(ulpi_pads.data, ulpi_data_o, ulpi_data_oe, ulpi_data_i)
+
+        # USB3317 RESETB is active low: hold it low for 10 us, then release.
+        usb_phy_rst_n = Signal()
+        self.submodules.usb_phy_timer = WaitTimer(int(10e-6 * sys_clk_freq))
+        self.comb += self.usb_phy_timer.wait.eq(1)
+        self.sync += usb_phy_rst_n.eq(self.usb_phy_timer.done)
+        self.comb += ulpi_pads.rst.eq(usb_phy_rst_n)
+
+        # Keep LUNA in reset for as long as the USB chip is.
+        self.specials += AsyncResetSynchronizer(self.crg.cd_usb, ~usb_phy_rst_n)
+
         self.specials += Instance("usb_iq_device",
             # Clock/reset (Amaranth uses usb_clk/usb_rst domain ports)
             i_usb_clk = ClockSignal("usb"),
@@ -334,13 +353,13 @@ class BaseSoC(SoCCore):
 
             # ULPI bus
             i_ulpi_clk    = ClockSignal("usb"),
-            i_ulpi_data_i = ulpi_pads.data,
-            o_ulpi_data_o = ulpi_pads.data,     # tristate handled below
-            o_ulpi_data_oe= Signal(name="ulpi_data_oe"),
+            i_ulpi_data_i = ulpi_data_i,
+            o_ulpi_data_o = ulpi_data_o,
+            o_ulpi_data_oe= ulpi_data_oe,
             i_ulpi_dir    = ulpi_pads.dir,
             i_ulpi_nxt    = ulpi_pads.nxt,
             o_ulpi_stp    = ulpi_pads.stp,
-            o_ulpi_rst    = ulpi_pads.rst,
+            o_ulpi_rst    = Signal(),           # active high; RESETB is driven above
 
             # IQ RX: AD9364 RX → sys→usb CDC → USB EP1 IN → PC
             i_rx_data     = usb_rx_cdc.source.data,
