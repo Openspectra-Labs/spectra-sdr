@@ -56,7 +56,7 @@ was added, two builds with reduced buffers fit but failed setup timing
 # Rev 4.1 comparison with litex_m2sdr (2026-08-22)
 
 The rest of this file describes rev 4.1, before the AD9361 core and USB RX FIFO
-changes. It is also the build checked in under `build/`.
+changes. Its Vivado reports are under `build/spectra_platform/gateware/`.
 
 ## Builds Compared
 
@@ -68,7 +68,7 @@ changes. It is also the build checked in under `build/`.
 
 The `litex_m2sdr` reference columns are unchanged from the original comparison
 (no rebuild of that project was run in this pass) — only the "our design"
-column below reflects the checked-in bitstream. Rev 4.1 adds the `ad9364_reset`
+column below reflects rev 4.1. Rev 4.1 adds the `ad9364_reset`
 CSR (dedicated self-releasing register for AD9364 RESETB/pin C14, replacing
 the earlier bit-2-of-`ad9364_phy_control` approach) on top of rev 4 — no
 other functional change.

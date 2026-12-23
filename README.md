@@ -470,9 +470,9 @@ make load
 openFPGALoader -c digilent_hs2 --write-flash build/spectra_platform/gateware/spectra_platform.bin
 ```
 
-> The 50T bitstream checked in under `build/` is rev 4.1 (2026-08-22). It
-> predates the `ad9361_*` registers, the USB RX FIFO and two TX fixes, and
-> doesn't match the current scripts. Run `make build` to get a current one.
+> Bitstreams aren't kept in git; run `make build` to get one. Bitstreams built
+> before 2026-12-23 (rev 4.1 and older) don't match the current scripts: they
+> predate the `ad9361_*` registers, the USB RX FIFO and two TX fixes.
 
 ### Choosing the FPGA
 
