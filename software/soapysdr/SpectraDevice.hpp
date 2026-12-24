@@ -116,8 +116,7 @@ private:
     void applySettings();
     void applyBandwidth(int direction);
     void applyLoopback();
-    void calibrateDelays();
+    bool calibrateDelays(uint32_t testRate);
     bool usable(size_t ch) const { return ch == 0 || twoChannels; }
-    double maxRate() const { return twoChannels ? 30.72e6 : 61.44e6; }
     static void checkChannel(size_t ch);
 };

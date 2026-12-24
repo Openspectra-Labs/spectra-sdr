@@ -11,7 +11,7 @@ A software defined radio on a small M.2 card: 2 receive and 2 transmit channels,
 | | |
 |---|---|
 | **Radio** | AD9361, 2 RX + 2 TX, 70 MHz to 6 GHz, 12-bit |
-| **Sample rate** | PCIe: up to 61.44 MSPS (30.72 with two channels). USB: about 5 MSPS |
+| **Sample rate** | 61.44 MSPS in 1T1R, up to 100 MSPS in 2T2R (2 x 50) |
 | **FPGA** | Artix-7 50T |
 | **Connection** | M.2 Key B slot (PCIe Gen2 x2 and USB 2.0) |
 | **Antennas** | 4x U.FL |

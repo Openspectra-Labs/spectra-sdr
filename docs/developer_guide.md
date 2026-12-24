@@ -233,7 +233,7 @@ USB otherwise. To choose: `driver=spectra,link=usb` or `driver=spectra,link=pcie
 |---|---|
 | Channels | 2 RX and 2 TX (AD9361 ports RX1A, RX2A, TX1A, TX2A) |
 | Frequency | 70 MHz to 6 GHz, one per direction |
-| Sample rate | 0.521 to 61.44 MSPS (30.72 with two channels), the same for RX and TX. Over USB, up to about 5 MSPS |
+| Sample rate | 61.44 MSPS in 1T1R, up to 100 MSPS in 2T2R (2 x 50), the same for RX and TX |
 | Gain | RX 0 to 76 dB or automatic, TX 0 to 89.75 dB. TX starts at 0: no signal until you raise it |
 | Formats | CF32, CS16 (full scale 2048), CS8 |
 | Loopback | Setting `loopback`: `off`, `fpga` or `ad9361`, to test without an antenna |
@@ -241,9 +241,6 @@ USB otherwise. To choose: `driver=spectra,link=usb` or `driver=spectra,link=pcie
 In GNU Radio, use the **Soapy Custom Source** and **Soapy Custom Sink** blocks with
 driver `spectra`, or `soapy.source("driver=spectra", "fc32", 1, "", "", [""], [""])`
 in Python. Timestamps and timed commands aren't supported.
-
-At 30.72 MSPS with two channels, the PCIe driver buffers 8.5 ms: if the PC is busy
-for longer, samples are lost, and the plugin reports an overflow.
 
 Any SoapySDR-compatible application can use the board:
 

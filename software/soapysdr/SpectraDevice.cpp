@@ -15,7 +15,8 @@
 namespace {
 
 constexpr double RATE_MIN      = 25e6 / 48;     // slowest ADC clock, all filters on
-constexpr double USB_RATE_MAX  = 5e6;           // two channels
+constexpr double RATE_MAX      = 61.44e6;       // the AD9361's limit, also with two channels
+constexpr double USB_BYTE_RATE = 40e6;          // about what USB 2.0 can carry
 constexpr double TX_GAIN_MAX   = 89.75;         // = no attenuation
 constexpr int    RX_GAIN_MAX   = 76;
 constexpr size_t FRAME         = 8;             // bytes, see Link.hpp
@@ -72,7 +73,9 @@ SpectraDevice::SpectraDevice(const FoundDevice &f) : link(f.link == "pcie" ? ope
         delay[SOAPY_SDR_RX].clk = 2; delay[SOAPY_SDR_RX].data = 3;
         delay[SOAPY_SDR_TX].clk = 0; delay[SOAPY_SDR_TX].data = 5;
         initRadio(true);
-        calibrateDelays();
+        // Test at the fastest interface clock. If that fails, slower rates can still work.
+        if (!calibrateDelays(61440000) && !calibrateDelays(30720000))
+            SoapySDR::log(SOAPY_SDR_WARNING, "Spectra: the data interface to the AD9361 fails its test, samples may be wrong");
         applySettings();
     }
     catch (...)
@@ -151,7 +154,6 @@ void SpectraDevice::initRadio(bool two)
 
 void SpectraDevice::applySettings()
 {
-    rate = std::min(rate, maxRate());
     check(radio_set_rate(phy, uint32_t(rate)), "setting the sample rate");
     link->setByteRate(rate * (twoChannels ? 8 : 4));
     applyBandwidth(SOAPY_SDR_RX);
@@ -180,9 +182,10 @@ void SpectraDevice::applyLoopback()
 
 // Finds the best clock/data delays between the FPGA and the AD9361 with a test
 // pattern. Position p: data delayed by p steps, or the clock by -p steps.
-void SpectraDevice::calibrateDelays()
+bool SpectraDevice::calibrateDelays(uint32_t testRate)
 {
-    check(radio_set_rate(phy, 30720000), "setting the sample rate");   // the fastest interface clock
+    bool good = true;
+    check(radio_set_rate(phy, testRate), "setting the sample rate");
     for (int direction : {SOAPY_SDR_RX, SOAPY_SDR_TX})
     {
         const bool tx = direction == SOAPY_SDR_TX;
@@ -218,10 +221,15 @@ void SpectraDevice::calibrateDelays()
             SoapySDR::logf(SOAPY_SDR_DEBUG, "Spectra: %s interface delay: clock %d, data %d (%d settings work)",
                 name, delay[direction].clk, delay[direction].data, bestLength);
         }
-        else SoapySDR::logf(SOAPY_SDR_WARNING, "Spectra: the %s data interface to the AD9361 fails its test, "
-                "samples may be wrong", name);
+        else
+        {
+            SoapySDR::logf(SOAPY_SDR_WARNING, "Spectra: the %s data interface to the AD9361 fails its test at %.2f MSPS",
+                name, testRate / 1e6);
+            good = false;
+        }
         check(radio_set_delay(phy, tx, delay[direction].clk, delay[direction].data), "setting the interface delay");
     }
+    return good;
 }
 
 void SpectraDevice::checkChannel(size_t ch)
@@ -348,26 +356,22 @@ double SpectraDevice::getFrequency(const int direction, const size_t ch) const
 
 SoapySDR::RangeList SpectraDevice::getSampleRateRange(const int, const size_t) const
 {
-    return {SoapySDR::Range(std::ceil(RATE_MIN), found.link == "usb" ? USB_RATE_MAX : 61.44e6)};
+    return {SoapySDR::Range(std::ceil(RATE_MIN), RATE_MAX)};
 }
 
 std::vector<double> SpectraDevice::listSampleRates(const int, const size_t) const
 {
-    std::vector<double> rates;
-    for (double r : {1e6, 1.92e6, 2e6, 2.4e6, 3.84e6, 4e6, 5e6, 7.68e6, 10e6, 15.36e6, 20e6, 30.72e6, 40e6, 61.44e6})
-        if (found.link != "usb" || r <= USB_RATE_MAX) rates.push_back(r);
-    return rates;
+    return {1e6, 1.92e6, 2e6, 2.4e6, 3.84e6, 4e6, 5e6, 7.68e6, 10e6, 15.36e6, 20e6, 30.72e6, 40e6, 50e6, 61.44e6};
 }
 
 void SpectraDevice::setSampleRate(const int, const size_t ch, const double value)
 {
     checkChannel(ch);
     std::lock_guard<std::recursive_mutex> l(mutex);
-    if (!(value >= RATE_MIN) || value > maxRate())
-        throw std::runtime_error("the sample rate must be between 0.521 and " +
-            std::string(twoChannels ? "30.72 MSPS with two channels" : "61.44 MSPS"));
-    if (found.link == "usb" && value * (twoChannels ? 2 : 1) > USB_RATE_MAX * 2)
-        SoapySDR::log(SOAPY_SDR_WARNING, "Spectra: this sample rate is too high for USB 2.0, samples will be lost");
+    if (!(value >= RATE_MIN) || value > RATE_MAX)
+        throw std::runtime_error("the sample rate must be between 0.521 and 61.44 MSPS");
+    if (found.link == "usb" && value * (twoChannels ? 8 : 4) > USB_BYTE_RATE)
+        SoapySDR::log(SOAPY_SDR_WARNING, "Spectra: this sample rate is probably too high for USB 2.0, expect lost samples");
     if (uint32_t(value) != uint32_t(rate))
     {
         check(radio_set_rate(phy, uint32_t(std::lround(value))), "setting the sample rate");
@@ -536,15 +540,13 @@ SoapySDR::Stream *SpectraDevice::setupStream(const int direction, const std::str
     bool two = false;
     for (size_t ch : s->channels) { checkChannel(ch); two |= ch == 1; }
 
-    // One channel alone uses half the data rate and allows 61.44 MSPS.
+    // One channel alone uses half the data rate.
     Stream *other = streams[1 - direction];
     if (other) for (size_t ch : other->channels) two |= ch == 1;
     if (two != twoChannels)
     {
         if (other && other->active)
             throw std::runtime_error("stop the other stream before adding the second channel");
-        if (two && rate > 30.72e6)
-            throw std::runtime_error("two channels are limited to 30.72 MSPS");
         initRadio(two);
         applySettings();
     }
