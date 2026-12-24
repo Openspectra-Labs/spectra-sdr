@@ -316,6 +316,9 @@ class BaseSoC(SoCCore):
             buffering_depth=8192,
             with_loopback=False,
         )
+        # The generated kernel driver needs these (add_pcie() would set them).
+        self.add_constant("DMA_CHANNELS",   1)
+        self.add_constant("DMA_ADDR_WIDTH", 32)
         # CSRs on pcie_dma0 are auto-discovered from the submodule hierarchy by
         # LiteX's CSRBankArray during finalize() — no explicit add_csr() needed
         # (SoCCore.add_csr(name) was removed from this LiteX version).

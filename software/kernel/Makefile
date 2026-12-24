@@ -1,56 +1,57 @@
 # Spectra SDR — Linux kernel module
 #
-# The LiteX build generates kernel source + CSR headers in:
-#   build/spectra_platform/software/kernel/
+# LiteX generates the driver source and register headers in
+# build/spectra_platform*/software/kernel/ ("make headers" from the repo root).
+# This Makefile copies them to build/driver/, renames the device from litepcie
+# to spectra, and builds spectra.ko there. build/ is not tracked by git.
 #
-# This Makefile copies those generated files, patches the device name,
-# and builds the module.
+# A module only loads on the kernel version it was built for. To build for
+# another one: make KERNEL_PATH=/path/to/linux-headers
 
-KERNEL_VERSION := $(shell uname -r)
-KERNEL_PATH ?= /lib/modules/$(KERNEL_VERSION)/build
+KERNEL_PATH ?= /lib/modules/$(shell uname -r)/build
 
-# LiteX build output directory
-BUILD_SW_DIR ?= ../../build/spectra_platform/software
+ROOT         := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../..)
+BUILD_SW_DIR ?= $(ROOT)/build/spectra_platform/software
+DRIVER_DIR   ?= $(ROOT)/build/driver
+SRC_DIR       = $(BUILD_SW_DIR)/kernel
 
-# Module name
-obj-m = spectra.o
-spectra-objs = main.o
+all: prepare
+	$(MAKE) -C $(KERNEL_PATH) M=$(DRIVER_DIR) modules
+	@echo "Built $(DRIVER_DIR)/spectra.ko"
 
-# Default target
-all: spectra.ko
-
-# Copy generated sources from LiteX build, patch device name
 prepare:
-	@if [ ! -d "$(BUILD_SW_DIR)/kernel" ]; then \
-		echo "ERROR: LiteX build output not found at $(BUILD_SW_DIR)/kernel"; \
-		echo "Run 'make build' from the repo root first."; \
-		exit 1; \
-	fi
-	cp $(BUILD_SW_DIR)/kernel/main.c .
-	cp $(BUILD_SW_DIR)/kernel/*.h .
-	cp $(BUILD_SW_DIR)/include/generated/*.h . 2>/dev/null || true
-	@# Patch device name from litepcie default to spectra
-	sed -i 's/#define LITEPCIE_NAME.*/#define LITEPCIE_NAME "spectra"/' main.c
-
-spectra.ko: prepare
-	make -C $(KERNEL_PATH) M=$(shell pwd) modules
+	@grep -qs DMA_CHANNELS $(SRC_DIR)/soc.h || { \
+		echo "ERROR: no up-to-date driver source in $(SRC_DIR)"; \
+		echo "Run 'make headers' from the repo root first (Vivado not needed)."; \
+		exit 1; }
+	@test -d $(KERNEL_PATH) || { \
+		echo "ERROR: kernel headers not found at $(KERNEL_PATH)"; \
+		echo "On Ubuntu/Debian: sudo apt install linux-headers-\$$(uname -r)"; \
+		exit 1; }
+	mkdir -p $(DRIVER_DIR)
+	cp $(SRC_DIR)/*.h $(DRIVER_DIR)/
+	sed -e 's/#define LITEPCIE_NAME.*/#define LITEPCIE_NAME "spectra"/' \
+	    -e 's/"litepcie%d"/"spectra%d"/' $(SRC_DIR)/main.c > $(DRIVER_DIR)/main.c
+	@grep -q '"spectra%d"' $(DRIVER_DIR)/main.c || { \
+		echo "ERROR: could not rename the device node in main.c"; exit 1; }
+	printf 'obj-m = spectra.o\nspectra-objs = main.o\n' > $(DRIVER_DIR)/Makefile
 
 install:
-	make -C $(KERNEL_PATH) M=$(shell pwd) modules_install
-	@echo spectra | sudo tee /etc/modules-load.d/spectra.conf
-	sudo depmod -a
-	@echo 'KERNEL=="spectra*", MODE="0666"' | sudo tee /etc/udev/rules.d/99-spectra.rules
-	sudo udevadm control --reload-rules && sudo udevadm trigger
+	$(MAKE) -C $(KERNEL_PATH) M=$(DRIVER_DIR) modules_install
+	echo spectra > /etc/modules-load.d/spectra.conf
+	echo 'KERNEL=="spectra*", MODE="0666"' > /etc/udev/rules.d/99-spectra.rules
+	depmod -a
+	udevadm control --reload-rules
+	modprobe spectra
 
 uninstall:
-	sudo rmmod spectra || true
-	sudo rm -f /lib/modules/$(KERNEL_VERSION)/updates/spectra.ko
-	sudo rm -f /etc/modules-load.d/spectra.conf
-	sudo rm -f /etc/udev/rules.d/99-spectra.rules
-	sudo depmod
+	rmmod spectra || true
+	rm -f /lib/modules/$(shell uname -r)/updates/spectra.ko*
+	rm -f /etc/modules-load.d/spectra.conf
+	rm -f /etc/udev/rules.d/99-spectra.rules
+	depmod -a
 
 clean:
-	make -C $(KERNEL_PATH) M=$(shell pwd) clean 2>/dev/null || true
-	rm -f main.c *.h *~
+	rm -rf $(DRIVER_DIR)
 
 .PHONY: all prepare clean install uninstall
