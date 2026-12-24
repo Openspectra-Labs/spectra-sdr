@@ -7,12 +7,19 @@
 #
 # A module only loads on the kernel version it was built for. To build for
 # another one: make KERNEL_PATH=/path/to/linux-headers
+#
+# ARM boards: easiest is to run this on the board itself. To cross-compile for
+# one from a PC (output goes to build/driver-arm64/ or build/driver-arm/):
+#   make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-   KERNEL_PATH=/path/to/headers
+#   make ARCH=arm   CROSS_COMPILE=arm-linux-gnueabihf- KERNEL_PATH=/path/to/headers
+# If it can't find a compiler such as aarch64-linux-gnu-gcc-12, name yours:
+#   CC=aarch64-linux-gnu-gcc
 
 KERNEL_PATH ?= /lib/modules/$(shell uname -r)/build
 
 ROOT         := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../..)
 BUILD_SW_DIR ?= $(ROOT)/build/spectra_platform/software
-DRIVER_DIR   ?= $(ROOT)/build/driver
+DRIVER_DIR   ?= $(ROOT)/build/driver$(if $(ARCH),-$(ARCH))
 SRC_DIR       = $(BUILD_SW_DIR)/kernel
 
 all: prepare
@@ -30,10 +37,21 @@ prepare:
 		exit 1; }
 	mkdir -p $(DRIVER_DIR)
 	cp $(SRC_DIR)/*.h $(DRIVER_DIR)/
+# Changes made to the generated main.c:
+#  - device node renamed to spectra%d
+#  - ARM: map DMA buffers with dma_mmap_coherent() like on x86. The generated ARM
+#    code maps them cached, which returns stale samples on boards whose PCIe is
+#    not cache coherent (e.g. Raspberry Pi CM4).
+#  - "addr >> 32" is undefined where DMA addresses are 32 bits (32-bit ARM)
 	sed -e 's/#define LITEPCIE_NAME.*/#define LITEPCIE_NAME "spectra"/' \
-	    -e 's/"litepcie%d"/"spectra%d"/' $(SRC_DIR)/main.c > $(DRIVER_DIR)/main.c
-	@grep -q '"spectra%d"' $(DRIVER_DIR)/main.c || { \
-		echo "ERROR: could not rename the device node in main.c"; exit 1; }
+	    -e 's/"litepcie%d"/"spectra%d"/' \
+	    -e '/^static int litepcie_mmap/,/^}/s/#if defined(__arm__) || defined(__aarch64__)/#if 0/' \
+	    -e 's/(\(dmachan->[a-z]*_handle\[i\]\) >> 32) & 0xffffffff/upper_32_bits(\1)/' \
+	    $(SRC_DIR)/main.c > $(DRIVER_DIR)/main.c
+	@grep -q '"spectra%d"' $(DRIVER_DIR)/main.c && \
+	 test $$(grep -c '^#if 0$$' $(DRIVER_DIR)/main.c) -eq 2 && \
+	 test $$(grep -c upper_32_bits $(DRIVER_DIR)/main.c) -eq 2 || { \
+		echo "ERROR: LiteX's main.c has changed, update the edits in this Makefile"; exit 1; }
 	printf 'obj-m = spectra.o\nspectra-objs = main.o\n' > $(DRIVER_DIR)/Makefile
 
 install:
