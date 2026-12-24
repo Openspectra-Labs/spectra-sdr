@@ -56,7 +56,7 @@ was added, two builds with reduced buffers fit but failed setup timing
 # Rev 4.1 comparison with litex_m2sdr (2026-08-22)
 
 The rest of this file describes rev 4.1, before the AD9361 core and USB RX FIFO
-changes. Its Vivado reports are under `build/spectra_platform/gateware/`.
+changes. Its Vivado reports are in the git history (before 2026-12-24).
 
 ## Builds Compared
 

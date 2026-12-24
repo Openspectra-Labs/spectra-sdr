@@ -484,7 +484,7 @@ def main():
     soc_core_args(parser)
     args = parser.parse_args()
 
-    # Keep other devices out of build/spectra_platform (the 50T reports there are tracked in git).
+    # Keep other devices out of build/spectra_platform.
     if args.output_dir is None and args.device != "xc7a50t":
         args.output_dir = os.path.join("build", f"spectra_platform_{args.device}")
 
