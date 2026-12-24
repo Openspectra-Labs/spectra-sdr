@@ -60,13 +60,12 @@ make validate-jtag
 ### Via PCIe (after driver is loaded)
 
 ```bash
-# Build and load the litepcie kernel module
-cd build/spectra_platform/software/kernel
-make
-sudo insmod litepcie.ko
+# Build, install and load the kernel module (from the repo root)
+make headers
+make driver-install
 
 # Verify device appeared
-ls /dev/litepcie0
+ls /dev/spectra0
 
 # Run validation
 make validate

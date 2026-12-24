@@ -1,19 +1,22 @@
 # Spectra SDR
 
-A compact M.2 2280 Software Defined Radio.
+A compact M.2 3052 Software Defined Radio with 2 TX and 2 RX channels.
 
 <p align="center">
-  <img src="docs/spectra-sdr.png" width="800" alt="Spectra SDR M.2 2280 module"/>
+  <img src="docs/spectra-sdr.png" width="800" alt="Early Spectra SDR M.2 2280 concept"/>
+  <br/><em>Early M.2 2280 concept. The current board is an M.2 3052 (30 x 52 mm).</em>
 </p>
 
 |  |  |
 |--|--|
 | **FPGA** | Xilinx Artix-7 XC7A50T-2CSG325I (gateware also builds for the pin-compatible XC7A25T / XC7A35T) |
-| **RFIC** | Analog Devices AD9364 (70 MHz -- 6 GHz, 12-bit ADC/DAC) |
-| **Host interfaces** | PCIe Gen2 x2, USB 2.0 High-Speed (USB3320 ULPI) |
+| **RFIC** | Analog Devices AD9361 (2T2R, 70 MHz -- 6 GHz, 12-bit ADC/DAC) |
+| **RF connectors** | 4x U.FL (2 TX, 2 RX) |
+| **Host interfaces** | PCIe Gen2 x2, USB 2.0 High-Speed (USB3317 ULPI), both on the M.2 connector |
 | **Memory** | 8 MB HyperRAM, 16 MB QSPI Flash |
 | **Clock** | 40 MHz TCXO (2.5 ppm) |
-| **Form factor** | M.2 2280 (Key B+M) |
+| **JTAG** | 2x3 header, 1.27 mm pitch |
+| **Form factor** | M.2 3052 (Key B) |
 
 ---
 
@@ -77,20 +80,20 @@ pairs and a Zynq BGA from scratch. I needed a simpler path.
 The breakthrough was realizing that the M.2 form factor solves almost
 every problem at once:
 
-- **22 x 80 mm** — fits inside any drone, any embedded system, any laptop
+- **30 x 52 mm** — small enough for a drone or an embedded system
 - **PCIe built in** — Gen2 x2 gives 8 Gbps, enough for full-rate 2x2 MIMO
 - **Power from the slot** — 3.3V from the connector, no external supply
-- **Available everywhere** — every Raspberry Pi CM4 carrier board, every
-  laptop, every mini-ITX motherboard has an M.2 slot
+- **PCIe and USB on one connector** — Key B carries both, in the same slot
+  type used for cellular modem cards
 
-Pair that with the AD9364 (same transceiver as the PlutoSDR and USRP,
-70 MHz to 6 GHz, 56 MHz bandwidth, full duplex) on an Artix-7 FPGA,
-and you have a serious SDR in the footprint of an NVMe drive.
+Pair that with the AD9361 (same transceiver family as the PlutoSDR and USRP,
+2x2, 70 MHz to 6 GHz, 56 MHz bandwidth, full duplex) on an Artix-7 FPGA,
+and you have a serious SDR in the footprint of a modem card.
 
 ### Design philosophy
 
 **Small FPGA, on purpose.** The Artix-7 50T has 32,600 LUTs. That's
-enough for PCIe DMA, USB streaming, the AD9364 LVDS PHY, 8 MB HyperRAM,
+enough for PCIe DMA, USB streaming, the AD9361 LVDS PHY, 8 MB HyperRAM,
 and still leaves about 80% of the LUTs, half the block RAM and every DSP
 slice free for custom DSP — OFDM modulators,
 FEC encoders, whatever your application needs. A bigger FPGA means more
@@ -101,19 +104,21 @@ same pinout, software, and ecosystem.
 **Dual interface: PCIe + USB.** Not everyone has an M.2 PCIe slot
 available. USB 2.0 HS gives you ~5 MSPS — enough for FM, ADS-B, LoRa,
 and narrowband telemetry. PCIe gives you the full 61.44 MSPS. The
-SoapySDR plugin auto-detects which is available. Same board, same
+SoapySDR plugin is designed to detect which is available. Same board, same
 bitstream, works everywhere. IQ selection between the two is automatic
 in hardware: the FPGA watches the PCIe link's own status and routes
-AD9364's IQ stream to PCIe whenever it's trained and up, USB otherwise
+AD9361's IQ stream to PCIe whenever it's trained and up, USB otherwise
 — no driver-side coordination needed. USB also carries a dedicated
-register-access endpoint (EP3), so AD9364 SPI, HyperRAM, XADC, DNA, and
+register-access endpoint (EP3), so AD9361 SPI, HyperRAM, XADC, DNA, and
 every other on-chip register are reachable over USB alone, the same as
 over PCIe or JTAG — a laptop with no PCIe slot and no JTAG probe can
-still fully configure and control the board over one USB cable.
+still fully configure and control the board over USB. The board has no USB
+socket of its own: use a slot or an M.2 Key B to USB adapter that wires up
+the connector's USB pins.
 
 **No CPU on the FPGA.** The SoC is CPU-less by design. The host PC (or
 Raspberry Pi, or Jetson) is the CPU. The FPGA does what FPGAs do best:
-move samples. AD9364 configuration, gain control, and frequency tuning
+move samples. AD9361 configuration, gain control, and frequency tuning
 all happen over the host-side CSR bridge. This keeps the gateware simple,
 deterministic, and easy to modify.
 
@@ -136,8 +141,8 @@ it's connected to.
 ### Where this is going
 
 Spectra is not just a board — it is a platform. The hardware and gateware
-are here. SoapySDR integration works today with GQRX, SDRangel, CubicSDR,
-and GNU Radio. The next step is a Python SDK with ESP32-level simplicity:
+are here. SoapySDR support, for GQRX, SDRangel, CubicSDR and GNU Radio, is in
+progress and doesn't work yet. After that comes a Python SDK with ESP32-level simplicity:
 
 ```python
 from spectra import SDR
@@ -158,49 +163,67 @@ stick of gum. That's the goal. That's why this exists.
 
 Your Spectra SDR board comes **pre-flashed** with the v2 bitstream
 (`spectra_platform.bit`) that supports both **PCIe and USB** interfaces.
-The plugin auto-detects which interface is available, PCIe wins automatically
+PCIe wins automatically
 whenever it's linked up, and USB takes over otherwise. PCIe Gen2 x2 gives full
 61.44 MSPS throughput, USB 2.0 HS gives ~5 MSPS (sufficient for FM, ADS-B,
-and narrowband work). USB IQ is bidirectional, both at the FPGA level and in
-the SoapySDR USB plugin (RX + TX, full duplex, sharing one USB 2.0 HS link).
-Register/control access (AD9364 SPI, HyperRAM, XADC, DNA, all CSRs) is
+and narrowband work). USB IQ is bidirectional in the FPGA (RX + TX, full
+duplex, sharing one USB 2.0 HS link).
+Register/control access (AD9361 SPI, HyperRAM, XADC, DNA, all CSRs) is
 available over PCIe, USB (EP3), or JTAG independently.
 
 If you ever need to re-flash or update the bitstream, download the latest
 `spectra_platform.bit` from
 [GitHub Releases](https://github.com/iottrends/spectra-sdr/releases)
-and flash it via JTAG:
+and flash it via JTAG. Use one built on or after 2026-12-24: USB does not work
+with older bitstreams (see [Building from source](#building-from-source)).
 
 ```bash
 openFPGALoader -c digilent_hs2 spectra_platform.bit        # volatile (lost on reboot)
 openFPGALoader -c digilent_hs2 --write-flash spectra_platform.bin  # persistent via QSPI
 ```
 
+The JTAG header `J1` is 2x3 with 1.27 mm pitch, so a standard 2.54 mm cable needs
+an adapter:
+
+| Pin | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| Signal | GND | TMS | TCK | TDI | TDO | 3.3 V |
+
 ### Step 1 -- Plug in the board
 
-The Spectra SDR uses an M.2 B+M key, so it fits in both B-key and M-key
-slots. Insert it into any M.2 PCIe slot on your Linux host and power on.
-The board should enumerate on the PCIe bus immediately.
+The Spectra SDR is an M.2 3052 card with a B key. It needs a **B-key slot** (or
+an adapter) with room for a 30 x 52 mm card; it does not fit the M-key slots
+used for NVMe drives. Many B-key slots wire up only one PCIe lane, or only USB,
+so check your host. Insert the card with the power off, then power on.
 
 Verify with `lspci`:
 
 ```
 $ lspci | grep -i xilinx
-03:00.0 Memory controller: Xilinx Corporation Device 7050
+03:00.0 Memory controller: Xilinx Corporation Device 7022
 ```
 
 If you see the Xilinx device, the FPGA is alive and the PCIe link is up.
 
 ### Step 2 -- Install the kernel driver
 
-The kernel module gives you `/dev/spectra0` for DMA access.
+The kernel module gives you `/dev/spectra0` for DMA access. It's only needed for
+PCIe, and needs the headers of the kernel you're running.
 
 ```bash
 git clone https://github.com/iottrends/spectra-sdr.git
 cd spectra-sdr
+sudo apt install build-essential linux-headers-$(uname -r)
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
 make deps               # fetch required libraries
-make driver-install     # build and install spectra.ko
+make headers            # generate the driver source (Vivado not needed)
+make driver-install     # build in build/driver/, install and load spectra.ko
 ```
+
+For a 25T or 35T board, add `DEVICE=xc7a25t` or `DEVICE=xc7a35t` to the `make`
+commands. The driver compiles for Ubuntu's 6.8 kernel, but hasn't been tested with
+a board yet.
 
 After install you should see:
 
@@ -227,15 +250,17 @@ sudo python3 validate_sdr.py
 | 3 | FPGA temperature and supply voltages (XADC) |
 | 4 | FPGA unique serial number (DNA) |
 | 5 | HyperRAM write/read (3 test patterns) |
-| 6 | AD9364 SPI ping (product ID register) |
-| 7 | AD9364 chip variant + revision |
-| 8 | AD9364 SPI bus integrity (scratch register loopback) |
+| 6 | RFIC SPI ping (product ID register) |
+| 7 | RFIC product ID + revision |
+| 8 | RFIC SPI bus integrity (scratch register loopback) |
 | 9 | LED toggle (look at the board -- both LEDs should blink) |
 | 10 | PCIe DMA engine idle check |
 | 11 | USB EP3 control bridge -- READ32/WRITE32 over raw USB bulk transfers, cross-checked against the same registers read via steps 2/3/4/6, plus a deliberate bad-address BUS_ERROR check. Runs whenever a USB device is detected, independent of `--transport`. Requires `pyusb` (`pip install pyusb`) |
 
 If all 11 steps pass and you see the **LEDs blink**, your board is working
-and ready for SDR applications.
+and ready for SDR applications. The script doesn't stream IQ data, so it doesn't
+test the radio's sample path. It prints "AD9364" in places; that name is left
+over from an earlier design.
 
 No PCIe? You can also validate via JTAG:
 
@@ -249,6 +274,11 @@ python3 validate_sdr.py --transport jtag
 ### Step 4 -- Install SoapySDR plugin
 
 This step enables all standard SDR applications.
+
+> **Not working yet.** The plugin doesn't build: it needs a LiteX-M2SDR file that
+> no longer exists and parts this board doesn't have (such as the SI5351 clock
+> chip). Its USB code also doesn't tune the radio yet, and mixes the two receive
+> channels together. Steps 4 and 5 describe how it will work once that's fixed.
 
 ```bash
 # Prerequisites
@@ -271,7 +301,7 @@ Found device 0
 
 ### Step 5 -- Use with SDR applications
 
-The Spectra SDR works with any SoapySDR-compatible application:
+Once the plugin works, any SoapySDR-compatible application can use the board:
 
 | Application | What it does | Install |
 |------------|-------------|---------|
@@ -299,7 +329,8 @@ Example -- receive FM radio in GQRX:
 | File | What it does |
 |------|-------------|
 | `spectra_platform.py` | FPGA pin map, I/O standards, timing constraints |
-| `spectra_target.py` | v1 SoC -- PCIe DMA to AD9364 (legacy; doesn't build with current LiteX) |
+| `spectra_target.py` | v1 SoC -- PCIe DMA to the RFIC (legacy; doesn't build with current LiteX) |
+| `ulpi_timing.xdc` | USB PHY (ULPI) I/O timing limits |
 | `spectra_target_v2.py` | v2 SoC -- PCIe + USB 2.0 IQ streaming, 32 KB USB RX FIFO. Radio interface is LiteX-M2SDR's AD9361 core |
 | `usb_iq_device.py` | USB device generator (Amaranth/LUNA) -- EP1/EP2 IQ streaming + EP3 register-access endpoint |
 | `usb_iq_device.v` | Generated Verilog (regenerate: `python3 usb_iq_device.py`, requires Amaranth + LUNA + `amaranth-yosys`) |
@@ -308,15 +339,15 @@ Example -- receive FM radio in GQRX:
 
 | Directory | What it does |
 |-----------|-------------|
-| `software/kernel/` | Linux kernel module -- creates `/dev/spectra0`, handles PCIe DMA |
-| `software/soapysdr/` | SoapySDR plugin -- bridges Spectra to GQRX, SDRangel, GNU Radio |
+| `software/kernel/` | Linux kernel module build -- creates `/dev/spectra0`, handles PCIe DMA. The source is generated by LiteX; output goes to `build/driver/` |
+| `software/soapysdr/` | SoapySDR plugin for GQRX, SDRangel, GNU Radio (in progress, doesn't build yet) |
 
 ### Scripts and tools
 
 | Script | What it does |
 |--------|-------------|
 | `validate_sdr.py` | 11-step hardware validation (power, memory, SPI, LEDs, DMA, USB) |
-| `scripts/ad9364_init.py` | Minimal AD9364 initialization -- configures BBPLL, tunes LO, sets gain, enables IQ streaming |
+| `scripts/ad9364_init.py` | Minimal AD9361/AD9364 initialization -- configures BBPLL, tunes LO, sets gain, enables IQ streaming |
 | `setup_deps.sh` | Fetches LiteX-M2SDR: the AD9361 gateware core and the libraries for the SoapySDR build |
 
 ### Documentation
@@ -352,12 +383,12 @@ At a glance -- three host interfaces, two planes:
                      |
           +----------+---------+
           |          |         |
-       AD9364     HyperRAM    XADC
+       AD9361     HyperRAM    XADC
        (SPI)                (+ DNA, other CSRs)
 ```
 
 *(Simplified -- only the CTRL half of "IQ + CTRL" actually goes through
-Wishbone. IQ samples take a separate route straight to the AD9364 LVDS PHY
+Wishbone. IQ samples take a separate route straight to the AD9361 LVDS PHY
 via the IQ Stream Mux, not through the CSR bus. See the two diagrams below
 for the real split.)*
 
@@ -381,7 +412,7 @@ Host PC
                            AD9361 core (LiteX-M2SDR)
                          LVDS PHY, 8/16-bit samples, PRBS
                                       |
-                                AD9364 RFIC (RF)
+                                AD9361 RFIC (RF)
                                 70 MHz -- 6 GHz
 ```
 
@@ -397,10 +428,14 @@ to ~1.6 ms at 5 MSPS. If it fills, new samples are dropped and counted:
 The SoapySDR USB plugin doesn't use these registers yet.
 
 **1R1T / 2R2T** -- `ad9361_phy_control` bit 0 selects the mode and resets to 0
-(2R2T). The AD9364 is a 1R1T part, so write 1 when using it, and configure the
-RFIC for the same mode over SPI.
+(2R2T), which matches the board's AD9361. The RFIC must be configured for the
+same mode over SPI. `scripts/ad9364_init.py` is written for 1R1T, so write 1 when
+using it.
 
-**Register access** -- AD9364 SPI, HyperRAM configuration, XADC, DNA, and
+**Names** -- the FPGA pins, the init script and some docs still say `ad9364`, from
+an earlier design. They work the same with the AD9361.
+
+**Register access** -- AD9361 SPI, HyperRAM configuration, XADC, DNA, and
 every other CSR sit on a shared Wishbone bus with three independent masters:
 PCIe (via a BAR0-to-Wishbone bridge), USB (via a dedicated EP3 endpoint,
 separate from the EP1/EP2 IQ stream), and JTAG (via JTAGbone). Any one of
@@ -420,7 +455,7 @@ Host PC
                                               |
                           +-------------------+-------------------+
                           |                   |                   |
-                      AD9364 SPI          HyperRAM           XADC, DNA,
+                      AD9361 SPI          HyperRAM           XADC, DNA,
                                                               other CSRs
 ```
 
@@ -442,8 +477,9 @@ directly via `libusb_bulk_transfer` with the frame format above, or see
 
 Three clock domains:
 - `sys` -- 125 MHz (logic, DMA, Wishbone/CSR bus)
-- `rfic` -- 245.76 MHz (AD9364 DATA_CLK, IQ sample path)
-- `usb` -- 60 MHz (USB3320 ULPI interface)
+- `rfic` -- 245.76 MHz (AD9361 DATA_CLK, IQ sample path)
+- `usb` -- 60 MHz (from the USB3317's ULPI clock, through an MMCM that cancels the
+  clock's delay into the FPGA)
 
 ---
 
@@ -461,7 +497,7 @@ make deps
 make build          # ~20 min, produces build/spectra_platform/gateware/spectra_platform.bit
 
 # Build for a pin-compatible smaller FPGA (see "Choosing the FPGA" below)
-python3 spectra_target_v2.py --device xc7a25t --build   # output in build/spectra_platform_xc7a25t/
+make build DEVICE=xc7a25t   # output in build/spectra_platform_xc7a25t/
 
 # Flash via JTAG
 make load
@@ -470,9 +506,10 @@ make load
 openFPGALoader -c digilent_hs2 --write-flash build/spectra_platform/gateware/spectra_platform.bin
 ```
 
-> Bitstreams aren't kept in git; run `make build` to get one. Bitstreams built
-> before 2026-12-23 (rev 4.1 and older) don't match the current scripts: they
-> predate the `ad9361_*` registers, the USB RX FIFO and two TX fixes.
+> Bitstreams aren't kept in git; run `make build` to get one. **USB does not work
+> with bitstreams built before 2026-12-24**: they hold the USB PHY in reset and
+> never release the ULPI data bus. Rev 4.1 and older also don't match the current
+> scripts (`ad9361_*` registers) and have two TX bugs.
 
 ### Choosing the FPGA
 
@@ -482,9 +519,14 @@ grade -2, post-route):
 
 | `--device` | LUTs | Block RAM | DSP | Setup / hold slack |
 |---|---|---|---|---|
-| `xc7a25t` | 6,101 / 14,600 (42%) | 35.5 / 45 (79%) | 0 / 80 | +0.186 / +0.044 ns |
-| `xc7a35t` | 6,089 / 20,800 (29%) | 35.5 / 50 (71%) | 0 / 90 | +0.023 / +0.016 ns |
-| `xc7a50t` (default) | 6,089 / 32,600 (19%) | 35.5 / 75 (47%) | 0 / 120 | +0.023 / +0.016 ns |
+| `xc7a25t` | 6,225 / 14,600 (43%) | 35.5 / 45 (79%) | 0 / 80 | +0.149 / +0.053 ns |
+| `xc7a35t` * | 6,089 / 20,800 (29%) | 35.5 / 50 (71%) | 0 / 90 | +0.023 / +0.016 ns |
+| `xc7a50t` (default) * | 6,089 / 32,600 (19%) | 35.5 / 75 (47%) | 0 / 120 | +0.023 / +0.016 ns |
+
+\* Built before the USB pin and timing fixes, and not rebuilt since. Expect about
+100 more LUTs, and check the timing report. On the 25T, the USB pins now meet the
+PHY's limits with at least 0.77 ns to spare. The current design hasn't been tested
+on hardware yet.
 
 The 15T has the same pinout but only 25 block RAMs, so the design doesn't fit.
 Details and known issues: [Resource Utilization](resource_utilization.md).
@@ -497,9 +539,10 @@ Details and known issues: [Resource Utilization](resource_utilization.md).
 | `make load` | Load bitstream via JTAG |
 | `make validate` | Run hardware validation (PCIe) |
 | `make validate-jtag` | Run hardware validation (JTAG) |
-| `make driver` | Build kernel module |
-| `make driver-install` | Build + install kernel module |
-| `make soapysdr` | Build SoapySDR plugin |
+| `make headers` | Generate the driver source and register headers (no Vivado) |
+| `make driver` | Build kernel module in `build/driver/` |
+| `make driver-install` | Build, install and load kernel module |
+| `make soapysdr` | Build SoapySDR plugin (doesn't work yet) |
 | `make soapysdr-install` | Build + install SoapySDR plugin |
 | `make usb-verilog` | Regenerate USB Verilog (requires Amaranth + LUNA) |
 | `make deps` | Fetch build dependencies |
@@ -511,13 +554,14 @@ Details and known issues: [Resource Utilization](resource_utilization.md).
 
 | Symptom | Likely cause | Fix |
 |---------|-------------|-----|
-| `lspci` shows nothing | Board not seated / PCIe lane issue | Reseat M.2 card, check slot supports PCIe |
-| No `/dev/spectra0` | Kernel module not loaded | `sudo insmod software/kernel/spectra.ko` |
-| Validation: SPI timeout | AD9364 not powered | Check 2.5V supply on Bank 15 |
+| `lspci` shows nothing | Board not seated / PCIe lane issue | Reseat M.2 card, check the B-key slot has PCIe lanes |
+| No `/dev/spectra0` | Kernel module not loaded | `sudo modprobe spectra`, or run `make driver-install` |
+| Validation: SPI timeout | RFIC not powered | Check 2.5V supply on Bank 15 |
+| USB device not found | Bitstream older than 2026-12-24, or the slot/adapter doesn't wire up USB | Load a current bitstream, check the adapter |
 | Validation: HyperRAM fail | RAM chip or 1.8V supply issue | Check Bank 34 power rail |
 | Validation: DNA reads zero | Bitstream not loaded | Re-flash via JTAG |
-| `SoapySDRUtil --find` empty | Plugin not installed or driver missing | Run `make soapysdr-install` and `make driver-install` |
-| GQRX: no signal | LO out of range or gain too low | AD9364 range is 70 MHz -- 6 GHz, try gain 50+ |
+| `SoapySDRUtil --find` empty | The plugin doesn't work yet | See [Step 4](#step-4----install-soapysdr-plugin) |
+| GQRX: no signal | LO out of range or gain too low | AD9361 range is 70 MHz -- 6 GHz, try gain 50+ |
 
 ---
 

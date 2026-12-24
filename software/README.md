@@ -3,6 +3,9 @@
 The host software provides everything needed to use the Spectra SDR with standard
 SDR applications (GQRX, SDRangel, CubicSDR, GNU Radio).
 
+> The kernel module builds. The SoapySDR plugin **doesn't build yet**, so those
+> applications can't use the board for now.
+
 ## Architecture
 
 ```
@@ -29,13 +32,13 @@ sudo apt install build-essential linux-headers-$(uname -r) \
 
 ## Build order
 
-### 1. Build the FPGA bitstream first
+### 1. Generate the headers
 
 The LiteX build generates CSR headers needed by the kernel module and libraries:
 
 ```bash
-# From repo root
-make build
+# From repo root (add DEVICE=xc7a25t for a 25T board). Vivado not needed.
+make headers
 ```
 
 This produces `build/spectra_platform/software/` with generated headers (`csr.h`,
@@ -44,15 +47,14 @@ This produces `build/spectra_platform/software/` with generated headers (`csr.h`
 ### 2. Kernel module
 
 ```bash
-cd software/kernel
-make
-sudo insmod spectra.ko
+# From repo root. Builds build/driver/spectra.ko
+make driver
+
+# Install, load now, and load on every boot
+make driver-install
 
 # Verify
 ls /dev/spectra0
-
-# Permanent install (auto-load on boot)
-sudo make install
 ```
 
 ### 3. SoapySDR plugin
