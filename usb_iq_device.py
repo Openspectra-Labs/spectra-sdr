@@ -325,6 +325,7 @@ class USBIQTop(Elaboratable):
         m.d.comb += [
             ep_resp_in.stream.payload.eq(Cat(self.resp_status, self.resp_rdata)),
             ep_resp_in.stream.valid  .eq(self.resp_valid),
+            ep_resp_in.stream.last   .eq(1),   # send each 8-byte reply now, don't wait for 64 bytes
             self.resp_ready          .eq(ep_resp_in.stream.ready),
         ]
 

@@ -95,6 +95,7 @@ class USBWishboneBridge(LiteXModule):
 
         timer   = Signal(max=timeout_cycles + 1)
         timeout = Signal()
+        rdata   = Signal(32)
         self.comb += timeout.eq(timer == timeout_cycles)
 
         self.fsm = fsm = FSM(reset_state="IDLE")
@@ -118,6 +119,7 @@ class USBWishboneBridge(LiteXModule):
             self.bus.stb.eq(1),
             NextValue(timer, timer + 1),
             If(self.bus.ack,
+                NextValue(rdata, self.bus.dat_r),  # only valid during ack
                 NextState("RESP_OK"),
             ).Elif(timeout,
                 NextState("RESP_ERR"),
@@ -140,7 +142,7 @@ class USBWishboneBridge(LiteXModule):
         fsm.act("RESP_OK",
             resp.valid.eq(1),
             resp.status.eq(0x00000000),
-            resp.rdata.eq(self.bus.dat_r),
+            resp.rdata.eq(rdata),
             If(resp.ready,
                 cmd.ready.eq(1),
                 NextState("IDLE"),
