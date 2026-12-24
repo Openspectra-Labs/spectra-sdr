@@ -2,29 +2,18 @@
 
 (* top =  1  *)
 (* generator = "Amaranth" *)
-module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_ready, cmd_ready, resp_status, resp_rdata, resp_valid, clk, rst, usb_clk, usb_rst, ulpi_data_o, ulpi_data_oe, ulpi_stp, ulpi_rst, rx_ready, tx_data, tx_valid
+module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_ready, cmd_ready, resp_status, resp_rdata, resp_valid, usb_clk, usb_rst, clk, rst, ulpi_data_o, ulpi_data_oe, ulpi_stp, ulpi_rst, rx_ready, tx_data, tx_valid
 , cmd_opcode, cmd_addr, cmd_wdata, cmd_valid, resp_ready, usb_connected, ulpi_clk);
-  reg \$auto$verilog_backend.cc:2355:dump_module$1  = 0;
-  wire \$1 ;
-  wire \$2 ;
-  wire [4:0] \$3 ;
-  reg [95:0] \$4 ;
-  reg [3:0] \$5 ;
-  reg \$6 ;
   input clk;
   wire clk;
   output [31:0] cmd_addr;
   wire [31:0] cmd_addr;
-  reg [3:0] cmd_count = 4'h0;
   output [7:0] cmd_opcode;
   wire [7:0] cmd_opcode;
   input cmd_ready;
   wire cmd_ready;
-  reg [95:0] cmd_shift = 96'h000000000000000000000000;
   output cmd_valid;
-  reg cmd_valid = 1'h0;
-  (* init = 1'h0 *)
-  wire cmd_valid_r;
+  wire cmd_valid;
   output [31:0] cmd_wdata;
   wire [31:0] cmd_wdata;
   wire connect;
@@ -36,23 +25,29 @@ module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_read
   wire dp_pulldown;
   wire full_speed_only;
   wire [7:0] i_data;
+  wire [7:0] \i_data$47 ;
   wire i_ready;
+  wire \i_ready$52 ;
   wire i_valid;
+  wire \i_valid$49 ;
   wire last;
   wire [1:0] line_state;
   wire nxt__i;
   wire [63:0] o_data;
+  wire [95:0] \o_data$55 ;
   wire o_ready;
+  wire \o_ready$54 ;
   wire o_valid;
+  wire \o_valid$53 ;
   wire [1:0] op_mode;
   wire [63:0] payload;
   wire [7:0] \payload$39 ;
-  wire [63:0] \payload$50 ;
-  wire [7:0] \payload$59 ;
+  wire [7:0] \payload$48 ;
+  wire [63:0] \payload$56 ;
   wire ready;
   wire \ready$42 ;
-  wire \ready$47 ;
-  wire \ready$53 ;
+  wire \ready$51 ;
+  wire \ready$59 ;
   input [31:0] resp_rdata;
   wire [31:0] resp_rdata;
   output resp_ready;
@@ -67,25 +62,25 @@ module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_read
   wire rx_active;
   input [63:0] rx_data;
   wire [63:0] rx_data;
-  wire [7:0] \rx_data$62 ;
+  wire [7:0] \rx_data$65 ;
   output rx_ready;
   wire rx_ready;
   input rx_valid;
   wire rx_valid;
-  wire \rx_valid$63 ;
+  wire \rx_valid$66 ;
   wire session_end;
   wire stp__o;
   wire suspend;
   wire term_select;
   output [63:0] tx_data;
   wire [63:0] tx_data;
-  wire [7:0] \tx_data$64 ;
+  wire [7:0] \tx_data$67 ;
   input tx_ready;
   wire tx_ready;
-  wire \tx_ready$66 ;
+  wire \tx_ready$69 ;
   output tx_valid;
   wire tx_valid;
-  wire \tx_valid$65 ;
+  wire \tx_valid$68 ;
   input ulpi_clk;
   wire ulpi_clk;
   input [7:0] ulpi_data_i;
@@ -110,19 +105,19 @@ module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_read
   wire usb_rst;
   wire valid;
   wire \valid$41 ;
-  wire \valid$51 ;
+  wire \valid$50 ;
   wire \valid$57 ;
   wire [1:0] xcvr_select;
-  assign \$2  = cmd_count == 4'hb;
-  assign \$3  = cmd_count + 1'h1;
-  always @(posedge clk)
-    cmd_shift <= \$4 ;
-  always @(posedge clk)
-    cmd_count <= \$5 ;
-  always @(posedge clk)
-    cmd_valid <= \$6 ;
-  assign \$1  = ~ cmd_valid;
-  assign \ready$47  = cmd_ready | \$1 ;
+  \usb_iq_device.cmd_assembler  cmd_assembler (
+    .clk(clk),
+    .i_data(\i_data$47 ),
+    .i_ready(\ready$51 ),
+    .i_valid(\i_valid$49 ),
+    .o_data(\o_data$55 ),
+    .o_ready(cmd_ready),
+    .o_valid(cmd_valid),
+    .rst(rst)
+  );
   \usb_iq_device.translator  translator (
     .data__o(ulpi_data_o),
     .data__oe(ulpi_data_oe),
@@ -131,14 +126,14 @@ module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_read
     .op_mode(op_mode),
     .rst__o(usb_rst),
     .rx_active(rx_active),
-    .rx_data(\rx_data$62 ),
-    .rx_valid(\rx_valid$63 ),
+    .rx_data(\rx_data$65 ),
+    .rx_valid(\rx_valid$66 ),
     .session_end(session_end),
     .stp__o(ulpi_stp),
     .term_select(term_select),
-    .tx_data(\tx_data$64 ),
-    .tx_ready(\tx_ready$66 ),
-    .tx_valid(\tx_valid$65 ),
+    .tx_data(\tx_data$67 ),
+    .tx_ready(\tx_ready$69 ),
+    .tx_valid(\tx_valid$68 ),
     .ulpi_data_in(ulpi_data_i),
     .ulpi_nxt(ulpi_nxt),
     .usb_clk(usb_clk),
@@ -159,96 +154,29 @@ module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_read
     .op_mode(op_mode),
     .\payload$175 (rx_data),
     .\payload$215 (i_data),
-    .\payload$232 (\payload$59 ),
+    .\payload$232 (\i_data$47 ),
     .\port$0$112 (resp_rdata),
     .\port$0$80 (resp_status),
     .\ready$173 (rx_ready),
     .\ready$216 (\ready$42 ),
-    .\ready$233 (\ready$47 ),
+    .\ready$233 (\ready$51 ),
     .\ready$235 (resp_ready),
-    .\ready$86 (\tx_ready$66 ),
+    .\ready$86 (\tx_ready$69 ),
     .rx_active(rx_active),
-    .rx_data(\rx_data$62 ),
-    .rx_valid(\rx_valid$63 ),
+    .rx_data(\rx_data$65 ),
+    .rx_valid(\rx_valid$66 ),
     .session_end(session_end),
     .speed(xcvr_select),
     .term_select(term_select),
-    .tx_data(\tx_data$64 ),
-    .tx_valid(\tx_valid$65 ),
+    .tx_data(\tx_data$67 ),
+    .tx_valid(\tx_valid$68 ),
     .usb_clk(usb_clk),
     .usb_rst(usb_rst),
     .\valid$174 (rx_valid),
     .\valid$214 (i_valid),
-    .\valid$231 (\valid$57 ),
+    .\valid$231 (\i_valid$49 ),
     .\valid$236 (resp_valid)
   );
-  always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
-    \$4  = cmd_shift;
-    if (\valid$57 ) begin
-      casez (cmd_count)
-        4'h0:
-            \$4 [7:0] = \payload$59 ;
-        4'h1:
-            \$4 [15:8] = \payload$59 ;
-        4'h2:
-            \$4 [23:16] = \payload$59 ;
-        4'h3:
-            \$4 [31:24] = \payload$59 ;
-        4'h4:
-            \$4 [39:32] = \payload$59 ;
-        4'h5:
-            \$4 [47:40] = \payload$59 ;
-        4'h6:
-            \$4 [55:48] = \payload$59 ;
-        4'h7:
-            \$4 [63:56] = \payload$59 ;
-        4'h8:
-            \$4 [71:64] = \payload$59 ;
-        4'h9:
-            \$4 [79:72] = \payload$59 ;
-        4'ha:
-            \$4 [87:80] = \payload$59 ;
-        4'hb:
-            \$4 [95:88] = \payload$59 ;
-      endcase
-    end
-    if (rst) begin
-      \$4  = 96'h000000000000000000000000;
-    end
-  end
-  always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
-    \$5  = cmd_count;
-    if (\valid$57 ) begin
-      (* full_case = 32'd1 *)
-      if (\$2 ) begin
-        \$5  = 4'h0;
-      end else begin
-        \$5  = \$3 [3:0];
-      end
-    end
-    if (rst) begin
-      \$5  = 4'h0;
-    end
-  end
-  always @* begin
-    if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
-    \$6  = cmd_valid;
-    if (\valid$57 ) begin
-      (* full_case = 32'd1 *)
-      if (\$2 ) begin
-        \$6  = 1'h1;
-      end else begin
-        \$6  = 1'h0;
-      end
-    end else if (cmd_ready) begin
-      \$6  = 1'h0;
-    end
-    if (rst) begin
-      \$6  = 1'h0;
-    end
-  end
   assign data__i = ulpi_data_i;
   assign data__o = ulpi_data_o;
   assign data__oe = ulpi_data_oe;
@@ -265,21 +193,130 @@ module usb_iq_device(ulpi_data_i, ulpi_dir, ulpi_nxt, rx_data, rx_valid, tx_read
   assign o_data = tx_data;
   assign o_valid = tx_valid;
   assign o_ready = tx_ready;
-  assign cmd_valid_r = cmd_valid;
-  assign \payload$50  = { resp_rdata, resp_status };
-  assign \valid$51  = resp_valid;
+  assign \payload$48  = \i_data$47 ;
+  assign \valid$50  = \i_valid$49 ;
+  assign \i_ready$52  = \ready$51 ;
+  assign \o_valid$53  = cmd_valid;
+  assign \o_ready$54  = cmd_ready;
+  assign \payload$56  = { resp_rdata, resp_status };
+  assign \valid$57  = resp_valid;
   assign last = 1'h1;
-  assign \ready$53  = resp_ready;
+  assign \ready$59  = resp_ready;
   assign connect = 1'h1;
   assign full_speed_only = 1'h0;
   assign suspend = 1'h0;
   assign dm_pulldown = 1'h0;
   assign dp_pulldown = 1'h0;
   assign ulpi_rst = usb_rst;
-  assign cmd_opcode = cmd_shift[7:0];
-  assign cmd_addr = cmd_shift[63:32];
-  assign cmd_wdata = cmd_shift[95:64];
+  assign cmd_opcode = \o_data$55 [7:0];
+  assign cmd_addr = \o_data$55 [63:32];
+  assign cmd_wdata = \o_data$55 [95:64];
   assign usb_connected = 1'h1;
+endmodule
+
+(* generator = "Amaranth" *)
+module \usb_iq_device.cmd_assembler (clk, rst, i_valid, i_data, i_ready, o_valid, o_data, o_ready);
+  reg \$auto$verilog_backend.cc:2355:dump_module$1  = 0;
+  wire \$1 ;
+  wire \$2 ;
+  wire \$3 ;
+  wire [4:0] \$4 ;
+  reg \$5 ;
+  reg [95:0] \$6 ;
+  reg [3:0] \$7 ;
+  input clk;
+  wire clk;
+  reg [3:0] count = 4'h0;
+  input [7:0] i_data;
+  wire [7:0] i_data;
+  output i_ready;
+  wire i_ready;
+  input i_valid;
+  wire i_valid;
+  output [95:0] o_data;
+  reg [95:0] o_data = 96'h000000000000000000000000;
+  input o_ready;
+  wire o_ready;
+  output o_valid;
+  reg o_valid = 1'h0;
+  input rst;
+  wire rst;
+  assign \$2  = i_valid & i_ready;
+  assign \$3  = count == 4'hb;
+  assign \$4  = count + 1'h1;
+  always @(posedge clk)
+    o_valid <= \$5 ;
+  always @(posedge clk)
+    o_data <= \$6 ;
+  always @(posedge clk)
+    count <= \$7 ;
+  assign \$1  = ~ o_valid;
+  assign i_ready = o_ready | \$1 ;
+  always @* begin
+    if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
+    \$5  = o_valid;
+    if (o_ready) begin
+      \$5  = 1'h0;
+    end
+    if (\$2 ) begin
+      if (\$3 ) begin
+        \$5  = 1'h1;
+      end
+    end
+    if (rst) begin
+      \$5  = 1'h0;
+    end
+  end
+  always @* begin
+    if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
+    \$6  = o_data;
+    if (\$2 ) begin
+      casez (count)
+        4'h0:
+            \$6 [7:0] = i_data;
+        4'h1:
+            \$6 [15:8] = i_data;
+        4'h2:
+            \$6 [23:16] = i_data;
+        4'h3:
+            \$6 [31:24] = i_data;
+        4'h4:
+            \$6 [39:32] = i_data;
+        4'h5:
+            \$6 [47:40] = i_data;
+        4'h6:
+            \$6 [55:48] = i_data;
+        4'h7:
+            \$6 [63:56] = i_data;
+        4'h8:
+            \$6 [71:64] = i_data;
+        4'h9:
+            \$6 [79:72] = i_data;
+        4'ha:
+            \$6 [87:80] = i_data;
+        4'hb:
+            \$6 [95:88] = i_data;
+      endcase
+    end
+    if (rst) begin
+      \$6  = 96'h000000000000000000000000;
+    end
+  end
+  always @* begin
+    if (\$auto$verilog_backend.cc:2355:dump_module$1 ) begin end
+    \$7  = count;
+    if (\$2 ) begin
+      (* full_case = 32'd1 *)
+      if (\$3 ) begin
+        \$7  = 4'h0;
+      end else begin
+        \$7  = \$4 [3:0];
+      end
+    end
+    if (rst) begin
+      \$7  = 4'h0;
+    end
+  end
 endmodule
 
 (* generator = "Amaranth" *)
@@ -1530,7 +1567,7 @@ module \usb_iq_device.tx_packer (clk, rst, i_valid, i_data, i_ready, o_valid, o_
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , usb_clk, usb_rst, \ready$233 , session_end, term_select, \valid$214 , \payload$215 , \valid$231 , \payload$232 , tx_valid, \ready$216 , rx_active, rx_data, rx_valid, line_state, \ready$86 , speed
+module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , usb_clk, usb_rst, session_end, term_select, \valid$214 , \payload$215 , \valid$231 , \payload$232 , tx_valid, \ready$216 , \ready$233 , rx_active, rx_data, rx_valid, line_state, \ready$86 , speed
 , op_mode, \ready$173 , \ready$235 , tx_data, \payload$175 );
   reg \$auto$verilog_backend.cc:2355:dump_module$8  = 0;
   wire [1:0] \$1 ;
@@ -1951,7 +1988,7 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     .\valid$13 (\valid$174 ),
     .\valid$19 (\valid$178 )
   );
-  \usb_iq_device.usb.USBMultibyteStreamInEndpoint_137877545170800  USBMultibyteStreamInEndpoint_137877545170800 (
+  \usb_iq_device.usb.USBMultibyteStreamInEndpoint_136164873301232  USBMultibyteStreamInEndpoint_136164873301232 (
     .\ack$38 (ack),
     .address(\address$18 ),
     .clear_endpoint_halt_in(clear_endpoint_halt_in),
@@ -1994,7 +2031,7 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     .next(next),
     .payload(payload),
     .\payload$37 (\payload$215 ),
-    .\port$2271$3 (active_pid[3]),
+    .\port$2265$3 (active_pid[3]),
     .read_en(\ready$216 ),
     .ready_for_response(ready_for_response),
     .rx_ready_for_response(rx_ready_for_response),
@@ -2003,7 +2040,7 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     .valid(valid),
     .\valid$35 (\valid$214 )
   );
-  \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816  USBStreamOutEndpoint_137877537776816 (
+  \usb_iq_device.usb.USBStreamOutEndpoint_136164873297152  USBStreamOutEndpoint_136164873297152 (
     .ack(\ack$226 ),
     .clear_endpoint_halt_in(clear_endpoint_halt_in),
     .complete_in(rx_complete),
@@ -2015,7 +2052,7 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     .next(next),
     .payload(payload),
     .\payload$37 (\payload$232 ),
-    .\port$2271$3 (active_pid[3]),
+    .\port$2265$3 (active_pid[3]),
     .read_en(\ready$233 ),
     .ready_for_response(ready_for_response),
     .rx_ready_for_response(rx_ready_for_response),
@@ -2087,8 +2124,8 @@ module \usb_iq_device.usb (\valid$174 , \port$0$80 , \port$0$112 , \valid$236 , 
     .\payload$269 (\payload$181 ),
     .\payload$273 (\payload$244 ),
     .pid(pid),
-    .\port$2271$3 (active_pid[3]),
-    .\port$2427$0 (\$8 ),
+    .\port$2265$3 (active_pid[3]),
+    .\port$2421$0 (\$8 ),
     .ready(ready),
     .ready_for_response(ready_for_response),
     .rx_complete(rx_complete),
@@ -8586,7 +8623,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint.stream_ep.tx_manager (usb
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_137877545170800 (\port$0$112 , \valid$13 , usb_clk, usb_rst, is_in, is_out, is_setup, is_ping, \payload$22 , new_frame, new_token, frame, pid, address, endpoint, ready_for_response, \ready$23 , \ack$38 , \nak$39 , \stall$40 , nyet
+module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_136164873301232 (\port$0$112 , \valid$13 , usb_clk, usb_rst, is_in, is_out, is_setup, is_ping, \payload$22 , new_frame, new_token, frame, pid, address, endpoint, ready_for_response, \ready$23 , \ack$38 , \nak$39 , \stall$40 , nyet
 , clear_endpoint_halt_in, ready, tx_pid_toggle, \first$20 , nak, \valid$19 , \last$21 , \port$0$80 );
   reg \$auto$verilog_backend.cc:2355:dump_module$20  = 0;
   wire \$1 ;
@@ -8697,7 +8734,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_137877545170800 (\port$0$
     bytes_to_send <= \$13 ;
   always @(posedge usb_clk)
     fsm_state <= \$14 ;
-  \usb_iq_device.usb.USBMultibyteStreamInEndpoint_137877545170800.stream_ep  stream_ep (
+  \usb_iq_device.usb.USBMultibyteStreamInEndpoint_136164873301232.stream_ep  stream_ep (
     .\ack$60 (\ack$38 ),
     .address(address),
     .clear_endpoint_halt_in(clear_endpoint_halt_in),
@@ -8920,7 +8957,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_137877545170800 (\port$0$
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_137877545170800.stream_ep (usb_rst, is_in, is_out, is_setup, is_ping, \payload$25 , ready, new_frame, new_token, frame, pid, address, endpoint, ready_for_response, \ready$27 , \ack$60 , \nak$62 , \stall$64 , \nyet$66 , clear_endpoint_halt_in, valid
+module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_136164873301232.stream_ep (usb_rst, is_in, is_out, is_setup, is_ping, \payload$25 , ready, new_frame, new_token, frame, pid, address, endpoint, ready_for_response, \ready$27 , \ack$60 , \nak$62 , \stall$64 , \nyet$66 , clear_endpoint_halt_in, valid
 , first, last, payload, tx_pid_toggle, \first$21 , nak, \valid$19 , \last$23 , usb_clk);
   wire \$1 ;
   wire \$2 ;
@@ -9031,7 +9068,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_137877545170800.stream_ep
   assign \$1  = clear_endpoint_halt_in[0] & clear_endpoint_halt_in[1];
   assign \$2  = clear_endpoint_halt_in[5:2] == 2'h3;
   assign reset_sequence = \$1  & \$2 ;
-  \usb_iq_device.usb.USBMultibyteStreamInEndpoint_137877545170800.stream_ep.tx_manager  tx_manager (
+  \usb_iq_device.usb.USBMultibyteStreamInEndpoint_136164873301232.stream_ep.tx_manager  tx_manager (
     .ack(\ack$60 ),
     .active(active),
     .data_pid(tx_pid_toggle),
@@ -9096,7 +9133,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_137877545170800.stream_ep
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_137877545170800.stream_ep.tx_manager (usb_rst, is_in, active, reset_sequence, \payload$34 , \ready$25 , new_token, ready_for_response, ready, ack, valid, last, payload, data_pid, first, nak, \valid$38 , \last$39 , usb_clk);
+module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_136164873301232.stream_ep.tx_manager (usb_rst, is_in, active, reset_sequence, \payload$34 , \ready$25 , new_token, ready_for_response, ready, ack, valid, last, payload, data_pid, first, nak, \valid$38 , \last$39 , usb_clk);
   reg \$auto$verilog_backend.cc:2355:dump_module$21  = 0;
   wire \$1 ;
   wire [7:0] \$10 ;
@@ -10131,7 +10168,7 @@ module \usb_iq_device.usb.USBMultibyteStreamInEndpoint_137877545170800.stream_ep
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, is_out, is_ping, ack, nak, \valid$35 , \payload$37 , read_en, endpoint, ready_for_response, complete_in, invalid_in, \port$2271$3 , next, valid, payload, rx_ready_for_response, clear_endpoint_halt_in, usb_clk);
+module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, is_out, is_ping, ack, nak, \valid$35 , \payload$37 , read_en, endpoint, ready_for_response, complete_in, invalid_in, \port$2265$3 , next, valid, payload, rx_ready_for_response, clear_endpoint_halt_in, usb_clk);
   reg \$auto$verilog_backend.cc:2355:dump_module$22  = 0;
   wire \$1 ;
   wire \$10 ;
@@ -10301,8 +10338,8 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, is_out, is_ping, ack, n
   output [7:0] \payload$37 ;
   wire [7:0] \payload$37 ;
   wire [7:0] \payload$5 ;
-  input \port$2271$3 ;
-  wire \port$2271$3 ;
+  input \port$2265$3 ;
+  wire \port$2265$3 ;
   wire read_commit;
   wire [9:0] read_data;
   input read_en;
@@ -10339,7 +10376,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, is_out, is_ping, ack, n
   assign \$5  = first & \$4 ;
   assign \$6  = endpoint == 2'h2;
   assign \$7  = \$6  & is_out;
-  assign \$8  = \port$2271$3  == expected_data_toggle;
+  assign \$8  = \port$2265$3  == expected_data_toggle;
   assign \$9  = \$7  & \$8 ;
   assign \$10  = \$9  & \next$21 ;
   assign \$11  = \$10  & \valid$22 ;
@@ -10361,11 +10398,11 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, is_out, is_ping, ack, n
   assign \$24  = \$23  & rx_ready_for_response;
   assign \$25  = endpoint == 2'h2;
   assign \$26  = \$25  & is_out;
-  assign \$27  = \port$2271$3  == expected_data_toggle;
+  assign \$27  = \port$2265$3  == expected_data_toggle;
   assign \$28  = \$26  & \$27 ;
   assign \$29  = endpoint == 2'h2;
   assign \$30  = \$29  & is_out;
-  assign \$31  = \port$2271$3  == expected_data_toggle;
+  assign \$31  = \port$2265$3  == expected_data_toggle;
   assign \$32  = \$30  & \$31 ;
   assign \$33  = \$32  & \next$21 ;
   assign \$34  = \$33  & \valid$22 ;
@@ -10387,7 +10424,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, is_out, is_ping, ack, n
   assign \$50  = \$49  & rx_ready_for_response;
   assign \$51  = endpoint == 2'h2;
   assign \$52  = \$51  & is_out;
-  assign \$53  = \port$2271$3  == expected_data_toggle;
+  assign \$53  = \port$2265$3  == expected_data_toggle;
   assign \$54  = ~ \$53 ;
   assign \$55  = \$52  & \$54 ;
   assign \$56  = \$50  & \$55 ;
@@ -10398,11 +10435,11 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, is_out, is_ping, ack, n
   assign \$60  = \$59  & rx_ready_for_response;
   assign \$61  = endpoint == 2'h2;
   assign \$62  = \$61  & is_out;
-  assign \$63  = \port$2271$3  == expected_data_toggle;
+  assign \$63  = \port$2265$3  == expected_data_toggle;
   assign \$64  = \$62  & \$63 ;
   assign \$65  = endpoint == 2'h2;
   assign \$66  = \$65  & is_out;
-  assign \$67  = \port$2271$3  == expected_data_toggle;
+  assign \$67  = \port$2265$3  == expected_data_toggle;
   assign \$68  = \$66  & \$67 ;
   assign \$69  = \$68  & \next$21 ;
   assign \$70  = \$69  & \valid$22 ;
@@ -10415,7 +10452,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, is_out, is_ping, ack, n
   assign \$77  = \$60  & \$76 ;
   assign \$78  = endpoint == 2'h2;
   assign \$79  = \$78  & is_out;
-  assign \$80  = \port$2271$3  == expected_data_toggle;
+  assign \$80  = \port$2265$3  == expected_data_toggle;
   assign \$81  = ~ \$80 ;
   assign \$82  = \$79  & \$81 ;
   assign \$83  = ~ \$82 ;
@@ -10432,7 +10469,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, is_out, is_ping, ack, n
   assign \$92  = rx_cnt == 9'h1ff;
   assign \$93  = endpoint == 2'h2;
   assign \$94  = \$93  & is_out;
-  assign \$95  = \port$2271$3  == expected_data_toggle;
+  assign \$95  = \port$2265$3  == expected_data_toggle;
   assign \$96  = \$94  & \$95 ;
   assign \$97  = \$96  & \next$21 ;
   assign \$98  = \$97  & \valid$22 ;
@@ -10444,11 +10481,11 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, is_out, is_ping, ack, n
   assign \$104  = \$103  & rx_ready_for_response;
   assign \$105  = endpoint == 2'h2;
   assign \$106  = \$105  & is_out;
-  assign \$107  = \port$2271$3  == expected_data_toggle;
+  assign \$107  = \port$2265$3  == expected_data_toggle;
   assign \$108  = \$106  & \$107 ;
   assign \$109  = endpoint == 2'h2;
   assign \$110  = \$109  & is_out;
-  assign \$111  = \port$2271$3  == expected_data_toggle;
+  assign \$111  = \port$2265$3  == expected_data_toggle;
   assign \$112  = \$110  & \$111 ;
   assign \$113  = \$112  & \next$21 ;
   assign \$114  = \$113  & \valid$22 ;
@@ -10556,7 +10593,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint (usb_rst, is_out, is_ping, ack, n
   assign \payload$5  = payload;
   assign rx_complete = complete_in;
   assign rx_invalid = invalid_in;
-  assign rx_pid_toggle = { 1'h0, \port$2271$3  };
+  assign rx_pid_toggle = { 1'h0, \port$2265$3  };
   assign \last$39  = read_data[8];
   assign \first$40  = read_data[9];
   assign ready = read_en;
@@ -12073,7 +12110,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint.fifo (usb_rst, write_en, write_co
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en, is_out, is_ping, ack, nak, \valid$35 , \payload$37 , endpoint, ready_for_response, complete_in, invalid_in, \port$2271$3 , next, valid, payload, rx_ready_for_response, clear_endpoint_halt_in, usb_clk);
+module \usb_iq_device.usb.USBStreamOutEndpoint_136164873297152 (usb_rst, is_out, is_ping, ack, nak, \valid$35 , \payload$37 , read_en, endpoint, ready_for_response, complete_in, invalid_in, \port$2265$3 , next, valid, payload, rx_ready_for_response, clear_endpoint_halt_in, usb_clk);
   reg \$auto$verilog_backend.cc:2355:dump_module$25  = 0;
   wire \$1 ;
   wire \$10 ;
@@ -12243,8 +12280,8 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en
   output [7:0] \payload$37 ;
   wire [7:0] \payload$37 ;
   wire [7:0] \payload$5 ;
-  input \port$2271$3 ;
-  wire \port$2271$3 ;
+  input \port$2265$3 ;
+  wire \port$2265$3 ;
   wire read_commit;
   wire [9:0] read_data;
   input read_en;
@@ -12281,7 +12318,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en
   assign \$5  = first & \$4 ;
   assign \$6  = endpoint == 2'h3;
   assign \$7  = \$6  & is_out;
-  assign \$8  = \port$2271$3  == expected_data_toggle;
+  assign \$8  = \port$2265$3  == expected_data_toggle;
   assign \$9  = \$7  & \$8 ;
   assign \$10  = \$9  & \next$21 ;
   assign \$11  = \$10  & \valid$22 ;
@@ -12303,11 +12340,11 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en
   assign \$24  = \$23  & rx_ready_for_response;
   assign \$25  = endpoint == 2'h3;
   assign \$26  = \$25  & is_out;
-  assign \$27  = \port$2271$3  == expected_data_toggle;
+  assign \$27  = \port$2265$3  == expected_data_toggle;
   assign \$28  = \$26  & \$27 ;
   assign \$29  = endpoint == 2'h3;
   assign \$30  = \$29  & is_out;
-  assign \$31  = \port$2271$3  == expected_data_toggle;
+  assign \$31  = \port$2265$3  == expected_data_toggle;
   assign \$32  = \$30  & \$31 ;
   assign \$33  = \$32  & \next$21 ;
   assign \$34  = \$33  & \valid$22 ;
@@ -12329,7 +12366,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en
   assign \$50  = \$49  & rx_ready_for_response;
   assign \$51  = endpoint == 2'h3;
   assign \$52  = \$51  & is_out;
-  assign \$53  = \port$2271$3  == expected_data_toggle;
+  assign \$53  = \port$2265$3  == expected_data_toggle;
   assign \$54  = ~ \$53 ;
   assign \$55  = \$52  & \$54 ;
   assign \$56  = \$50  & \$55 ;
@@ -12340,11 +12377,11 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en
   assign \$60  = \$59  & rx_ready_for_response;
   assign \$61  = endpoint == 2'h3;
   assign \$62  = \$61  & is_out;
-  assign \$63  = \port$2271$3  == expected_data_toggle;
+  assign \$63  = \port$2265$3  == expected_data_toggle;
   assign \$64  = \$62  & \$63 ;
   assign \$65  = endpoint == 2'h3;
   assign \$66  = \$65  & is_out;
-  assign \$67  = \port$2271$3  == expected_data_toggle;
+  assign \$67  = \port$2265$3  == expected_data_toggle;
   assign \$68  = \$66  & \$67 ;
   assign \$69  = \$68  & \next$21 ;
   assign \$70  = \$69  & \valid$22 ;
@@ -12357,7 +12394,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en
   assign \$77  = \$60  & \$76 ;
   assign \$78  = endpoint == 2'h3;
   assign \$79  = \$78  & is_out;
-  assign \$80  = \port$2271$3  == expected_data_toggle;
+  assign \$80  = \port$2265$3  == expected_data_toggle;
   assign \$81  = ~ \$80 ;
   assign \$82  = \$79  & \$81 ;
   assign \$83  = ~ \$82 ;
@@ -12374,7 +12411,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en
   assign \$92  = rx_cnt == 6'h3f;
   assign \$93  = endpoint == 2'h3;
   assign \$94  = \$93  & is_out;
-  assign \$95  = \port$2271$3  == expected_data_toggle;
+  assign \$95  = \port$2265$3  == expected_data_toggle;
   assign \$96  = \$94  & \$95 ;
   assign \$97  = \$96  & \next$21 ;
   assign \$98  = \$97  & \valid$22 ;
@@ -12386,11 +12423,11 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en
   assign \$104  = \$103  & rx_ready_for_response;
   assign \$105  = endpoint == 2'h3;
   assign \$106  = \$105  & is_out;
-  assign \$107  = \port$2271$3  == expected_data_toggle;
+  assign \$107  = \port$2265$3  == expected_data_toggle;
   assign \$108  = \$106  & \$107 ;
   assign \$109  = endpoint == 2'h3;
   assign \$110  = \$109  & is_out;
-  assign \$111  = \port$2271$3  == expected_data_toggle;
+  assign \$111  = \port$2265$3  == expected_data_toggle;
   assign \$112  = \$110  & \$111 ;
   assign \$113  = \$112  & \next$21 ;
   assign \$114  = \$113  & \valid$22 ;
@@ -12413,7 +12450,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en
     overflow <= \$128 ;
   always @(posedge usb_clk)
     expected_data_toggle <= \$129 ;
-  \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816.boundary_detector  boundary_detector (
+  \usb_iq_device.usb.USBStreamOutEndpoint_136164873297152.boundary_detector  boundary_detector (
     .complete_in(complete_in),
     .complete_out(complete_out),
     .first(first),
@@ -12429,7 +12466,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en
     .valid(\valid$22 ),
     .\valid$11 (valid)
   );
-  \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816.fifo  fifo (
+  \usb_iq_device.usb.USBStreamOutEndpoint_136164873297152.fifo  fifo (
     .empty(empty),
     .full(full),
     .read_data(read_data),
@@ -12498,7 +12535,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en
   assign \payload$5  = payload;
   assign rx_complete = complete_in;
   assign rx_invalid = invalid_in;
-  assign rx_pid_toggle = { 1'h0, \port$2271$3  };
+  assign rx_pid_toggle = { 1'h0, \port$2265$3  };
   assign \last$39  = read_data[8];
   assign \first$40  = read_data[9];
   assign ready = read_en;
@@ -12513,7 +12550,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816 (usb_rst, read_en
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816.boundary_detector (usb_rst, complete_in, invalid_in, \next$12 , \valid$11 , payload, valid, first, last, next, complete_out, invalid_out, \payload$18 , usb_clk);
+module \usb_iq_device.usb.USBStreamOutEndpoint_136164873297152.boundary_detector (usb_rst, complete_in, invalid_in, \next$12 , \valid$11 , payload, valid, first, last, next, complete_out, invalid_out, \payload$18 , usb_clk);
   reg \$auto$verilog_backend.cc:2355:dump_module$26  = 0;
   wire \$1 ;
   reg \$10 ;
@@ -12807,7 +12844,7 @@ module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816.boundary_detector
 endmodule
 
 (* generator = "Amaranth" *)
-module \usb_iq_device.usb.USBStreamOutEndpoint_137877537776816.fifo (usb_rst, read_en, write_en, write_commit, write_discard, empty, full, read_data, write_port__data, space_available, usb_clk);
+module \usb_iq_device.usb.USBStreamOutEndpoint_136164873297152.fifo (usb_rst, write_en, write_commit, write_discard, empty, full, read_data, read_en, write_port__data, space_available, usb_clk);
   reg \$auto$verilog_backend.cc:2355:dump_module$27  = 0;
   wire \$1 ;
   wire [8:0] \$10 ;
@@ -13382,8 +13419,8 @@ endmodule
 
 (* generator = "Amaranth" *)
 module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_ping, crc, \ack$214 , \nak$220 , \stall$226 , start, \start$238 , \valid$204 , first, last, \payload$269 , \ack$217 , \nak$223 , \ack$218 , \nak$224 , \payload$273 , active_address
-, active_config, speed, new_frame, new_token, frame, pid, address, endpoint, ready_for_response, ready, rx_complete, rx_invalid, \port$2271$3 , next, valid, payload, rx_ready_for_response, ack, nak, stall, nyet
-, tx_allowed, tx_timeout, rx_timeout, \address_changed$185 , new_address, \config_changed$197 , new_config, clear_endpoint_halt_in, tx_pid_toggle, \payload$210 , \ack$215 , \start$239 , \start$233 , \valid$249 , \first$263 , \last$264 , \payload$265 , \port$2427$0 , \nak$221 , \stall$227 , address_changed
+, active_config, speed, new_frame, new_token, frame, pid, address, endpoint, ready_for_response, ready, rx_complete, rx_invalid, \port$2265$3 , next, valid, payload, rx_ready_for_response, ack, nak, stall, nyet
+, tx_allowed, tx_timeout, rx_timeout, \address_changed$185 , new_address, \config_changed$197 , new_config, clear_endpoint_halt_in, tx_pid_toggle, \payload$210 , \ack$215 , \start$239 , \start$233 , \valid$249 , \first$263 , \last$264 , \payload$265 , \port$2421$0 , \nak$221 , \stall$227 , address_changed
 , \new_address$187 , config_changed, \new_config$199 , \clear_endpoint_halt_out$244 , \tx_pid_toggle$257 , \first$267 , \nak$222 , \valid$251 , \last$268 , \tx_pid_toggle$260 , \first$271 , \nak$225 , \valid$254 , \last$272 , usb_clk);
   reg \$auto$verilog_backend.cc:2355:dump_module$29  = 0;
   wire \$1 ;
@@ -13681,10 +13718,10 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   wire [3:0] \pid$17 ;
   wire [3:0] \pid$68 ;
   wire [3:0] \pid$98 ;
-  input \port$2271$3 ;
-  wire \port$2271$3 ;
-  input \port$2427$0 ;
-  wire \port$2427$0 ;
+  input \port$2265$3 ;
+  wire \port$2265$3 ;
+  input \port$2421$0 ;
+  wire \port$2421$0 ;
   input ready;
   wire ready;
   wire \ready$213 ;
@@ -13877,7 +13914,7 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
     if (\$auto$verilog_backend.cc:2355:dump_module$29 ) begin end
     tx_pid_toggle = 2'h0;
     if (\$36 ) begin
-      tx_pid_toggle = { 1'h0, \port$2427$0  };
+      tx_pid_toggle = { 1'h0, \port$2421$0  };
     end else if (\$37 ) begin
       tx_pid_toggle = \tx_pid_toggle$257 ;
     end else if (\$38 ) begin
@@ -13921,8 +13958,8 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   assign \rx_complete$47  = rx_complete;
   assign \rx_ready_for_response$49  = rx_ready_for_response;
   assign \rx_invalid$51  = rx_invalid;
-  assign rx_pid_toggle = { 1'h0, \port$2271$3  };
-  assign \rx_pid_toggle$53  = { 1'h0, \port$2271$3  };
+  assign rx_pid_toggle = { 1'h0, \port$2265$3  };
+  assign \rx_pid_toggle$53  = { 1'h0, \port$2265$3  };
   assign \speed$55  = speed;
   assign \active_config$57  = active_config;
   assign \active_address$59  = active_address;
@@ -13952,7 +13989,7 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   assign \rx_complete$83  = rx_complete;
   assign \rx_ready_for_response$84  = rx_ready_for_response;
   assign \rx_invalid$85  = rx_invalid;
-  assign \rx_pid_toggle$86  = { 1'h0, \port$2271$3  };
+  assign \rx_pid_toggle$86  = { 1'h0, \port$2265$3  };
   assign \speed$87  = speed;
   assign \active_config$88  = active_config;
   assign \active_address$89  = active_address;
@@ -13982,7 +14019,7 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   assign \rx_complete$113  = rx_complete;
   assign \rx_ready_for_response$114  = rx_ready_for_response;
   assign \rx_invalid$115  = rx_invalid;
-  assign \rx_pid_toggle$116  = { 1'h0, \port$2271$3  };
+  assign \rx_pid_toggle$116  = { 1'h0, \port$2265$3  };
   assign \speed$117  = speed;
   assign \active_config$118  = active_config;
   assign \active_address$119  = active_address;
@@ -14012,7 +14049,7 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   assign \rx_complete$143  = rx_complete;
   assign \rx_ready_for_response$144  = rx_ready_for_response;
   assign \rx_invalid$145  = rx_invalid;
-  assign \rx_pid_toggle$146  = { 1'h0, \port$2271$3  };
+  assign \rx_pid_toggle$146  = { 1'h0, \port$2265$3  };
   assign \speed$147  = speed;
   assign \active_config$148  = active_config;
   assign \active_address$149  = active_address;
@@ -14042,7 +14079,7 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   assign \rx_complete$173  = rx_complete;
   assign \rx_ready_for_response$174  = rx_ready_for_response;
   assign \rx_invalid$175  = rx_invalid;
-  assign \rx_pid_toggle$176  = { 1'h0, \port$2271$3  };
+  assign \rx_pid_toggle$176  = { 1'h0, \port$2265$3  };
   assign \speed$177  = speed;
   assign \active_config$178  = active_config;
   assign \active_address$179  = active_address;
@@ -14087,7 +14124,7 @@ module \usb_iq_device.usb.endpoint_mux (usb_rst, is_in, is_out, is_setup, is_pin
   assign \clear_endpoint_halt_out$248  = 6'h00;
   assign \valid$252  = 1'h0;
   assign \valid$253  = 1'h0;
-  assign \tx_pid_toggle$256  = { 1'h0, \port$2427$0  };
+  assign \tx_pid_toggle$256  = { 1'h0, \port$2421$0  };
   assign \tx_pid_toggle$258  = 2'h0;
   assign \tx_pid_toggle$259  = 2'h0;
   assign \ready$266  = ready;

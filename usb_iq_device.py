@@ -144,6 +144,49 @@ class ByteToWordPacker(Elaboratable):
 
 
 # ---------------------------------------------------------------------------
+# EP3 OUT byte stream → 12-byte register commands
+# ---------------------------------------------------------------------------
+
+class CommandAssembler(Elaboratable):
+    """
+    Assembles 12 bytes (first byte in bits 7:0) into one 96-bit command frame.
+
+    A byte is consumed only when i_valid & i_ready; a frame is held stable until
+    o_valid & o_ready.
+    """
+
+    def __init__(self):
+        self.i_data  = Signal(8)
+        self.i_valid = Signal()
+        self.i_ready = Signal()             # output
+        self.o_data  = Signal(96)           # output
+        self.o_valid = Signal()             # output
+        self.o_ready = Signal()
+
+    def elaborate(self, platform):
+        m = Module()
+
+        count = Signal(4)    # counts 0..11
+
+        m.d.comb += self.i_ready.eq(self.o_ready | ~self.o_valid)
+
+        with m.If(self.o_ready):
+            m.d.sync += self.o_valid.eq(0)
+
+        with m.If(self.i_valid & self.i_ready):
+            m.d.sync += self.o_data.word_select(count, 8).eq(self.i_data)
+            with m.If(count == 11):
+                m.d.sync += [
+                    count       .eq(0),
+                    self.o_valid.eq(1),
+                ]
+            with m.Else():
+                m.d.sync += count.eq(count + 1)
+
+        return m
+
+
+# ---------------------------------------------------------------------------
 # Top-level module with flat ports for clean Verilog generation
 # ---------------------------------------------------------------------------
 
@@ -276,7 +319,7 @@ class USBIQTop(Elaboratable):
 
         # ------------------------------------------------------------------
         # EP3 OUT — register-access command (PC → FPGA), 12-byte frame
-        # USBStreamOutEndpoint is 1-byte wide; assemble 12 bytes into cmd_shift.
+        # USBStreamOutEndpoint is 1-byte wide; CommandAssembler builds the 12-byte frame.
         # ------------------------------------------------------------------
         ep_cmd_out = USBStreamOutEndpoint(
             endpoint_number = 3,
@@ -285,31 +328,17 @@ class USBIQTop(Elaboratable):
         )
         usb.add_endpoint(ep_cmd_out)
 
-        cmd_shift   = Signal(96)   # byte0=opcode, bytes1-3=reserved, bytes4-7=addr, bytes8-11=wdata
-        cmd_count   = Signal(4)    # counts 0..11
-        cmd_valid_r = Signal()
-
-        with m.If(ep_cmd_out.stream.valid):
-            m.d.sync += cmd_shift.word_select(cmd_count, 8).eq(ep_cmd_out.stream.payload)
-            with m.If(cmd_count == 11):
-                m.d.sync += [
-                    cmd_count  .eq(0),
-                    cmd_valid_r.eq(1),
-                ]
-            with m.Else():
-                m.d.sync += [
-                    cmd_count  .eq(cmd_count + 1),
-                    cmd_valid_r.eq(0),
-                ]
-        with m.Elif(self.cmd_ready):
-            m.d.sync += cmd_valid_r.eq(0)
-
+        # byte0=opcode, bytes1-3=reserved, bytes4-7=addr, bytes8-11=wdata
+        m.submodules.cmd_assembler = cmd_assembler = CommandAssembler()
         m.d.comb += [
-            ep_cmd_out.stream.ready.eq(self.cmd_ready | ~cmd_valid_r),
-            self.cmd_valid          .eq(cmd_valid_r),
-            self.cmd_opcode         .eq(cmd_shift[0:8]),
-            self.cmd_addr           .eq(cmd_shift[32:64]),
-            self.cmd_wdata          .eq(cmd_shift[64:96]),
+            cmd_assembler.i_data   .eq(ep_cmd_out.stream.payload),
+            cmd_assembler.i_valid  .eq(ep_cmd_out.stream.valid),
+            ep_cmd_out.stream.ready.eq(cmd_assembler.i_ready),
+            self.cmd_valid         .eq(cmd_assembler.o_valid),
+            cmd_assembler.o_ready  .eq(self.cmd_ready),
+            self.cmd_opcode        .eq(cmd_assembler.o_data[0:8]),
+            self.cmd_addr          .eq(cmd_assembler.o_data[32:64]),
+            self.cmd_wdata         .eq(cmd_assembler.o_data[64:96]),
         ]
 
         # ------------------------------------------------------------------
