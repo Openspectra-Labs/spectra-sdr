@@ -104,7 +104,7 @@ same pinout, software, and ecosystem.
 **Dual interface: PCIe + USB.** Not everyone has an M.2 PCIe slot
 available. USB 2.0 HS gives you ~5 MSPS — enough for FM, ADS-B, LoRa,
 and narrowband telemetry. PCIe gives you the full 61.44 MSPS. The
-SoapySDR plugin is designed to detect which is available. Same board, same
+SoapySDR plugin detects which is available. Same board, same
 bitstream, works everywhere. IQ selection between the two is automatic
 in hardware: the FPGA watches the PCIe link's own status and routes
 AD9361's IQ stream to PCIe whenever it's trained and up, USB otherwise
@@ -142,7 +142,7 @@ it's connected to.
 
 Spectra is not just a board — it is a platform. The hardware and gateware
 are here. SoapySDR support, for GQRX, SDRangel, CubicSDR and GNU Radio, is in
-progress and doesn't work yet. After that comes a Python SDK with ESP32-level simplicity:
+place and tested against a simulated board. After that comes a Python SDK with ESP32-level simplicity:
 
 ```python
 from spectra import SDR
@@ -189,7 +189,64 @@ an adapter:
 |---|---|---|---|---|---|---|
 | Signal | GND | TMS | TCK | TDI | TDO | 3.3 V |
 
-### Step 1 -- Plug in the board
+### All steps in order, from a fresh clone
+
+| | Set up | Gateware | Check the board | Kernel driver | SoapySDR plugin |
+|---|---|---|---|---|---|
+| Building everything, PCIe | 1 | 2 | 3 | 4 | 5 |
+| Board already flashed, PCIe | 1 | -- | 3 | 4 | 5 |
+| Board already flashed, USB only | 1 | -- | 3 | -- | 5 |
+
+The steps are the same on an ARM board; run them on the board itself (Vivado
+needs a PC).
+
+**1. Set up (once)**
+
+```bash
+sudo apt install git python3-venv build-essential linux-headers-$(uname -r) \
+    cmake libsoapysdr-dev soapysdr-tools libusb-1.0-0-dev python3-usb
+
+git clone https://github.com/iottrends/spectra-sdr.git
+cd spectra-sdr
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt     # LiteX
+make deps                           # LiteX-M2SDR and the AD9361 driver
+```
+
+**2. Gateware (needs Vivado)**
+
+```bash
+source <your Vivado folder>/settings64.sh
+make build                          # 50T; add DEVICE=xc7a25t for the 25T
+openFPGALoader -c digilent_hs2 --write-flash build/spectra_platform/gateware/spectra_platform.bin
+```
+
+Restart the PC after flashing, so that it finds the board on PCIe.
+
+**3. Check the board**
+
+```bash
+sudo python3 validate_sdr.py        # no driver needed
+```
+
+**4. Kernel driver (only for PCIe)**
+
+```bash
+make headers                        # only if you skipped step 2; same DEVICE as the board
+make driver-install                 # builds and loads spectra.ko
+ls /dev/spectra0
+```
+
+**5. SoapySDR plugin**
+
+```bash
+make soapysdr-install
+SoapySDRUtil --find                 # then open GNU Radio, GQRX, ...
+```
+
+The sections below explain each part.
+
+### Plug in the board
 
 The Spectra SDR is an M.2 3052 card with a B key. It needs a **B-key slot** (or
 an adapter) with room for a 30 x 52 mm card; it does not fit the M-key slots
@@ -205,21 +262,20 @@ $ lspci | grep -i xilinx
 
 If you see the Xilinx device, the FPGA is alive and the PCIe link is up.
 
-### Step 2 -- Install the kernel driver
+### Install the kernel driver
 
 The kernel module gives you `/dev/spectra0` for DMA access. It's only needed for
 PCIe, and needs the headers of the kernel you're running.
 
 ```bash
-git clone https://github.com/iottrends/spectra-sdr.git
-cd spectra-sdr
-sudo apt install build-essential linux-headers-$(uname -r)
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-make deps               # fetch required libraries
 make headers            # generate the driver source (Vivado not needed)
 make driver-install     # build in build/driver/, install and load spectra.ko
 ```
+
+The driver's C code is LitePCIe's, with a few edits made by
+`software/kernel/Makefile`. After `make driver` it's in `build/driver/`: `main.c` is
+the driver and `csr.h` has the FPGA's register addresses. Don't edit it there, the
+next `make driver` overwrites it.
 
 For a 25T or 35T board, add `DEVICE=xc7a25t` or `DEVICE=xc7a35t` to the `make`
 commands. The driver compiles for Ubuntu's 6.8 kernel, but hasn't been tested with
@@ -234,10 +290,9 @@ $ ls /dev/spectra0
 
 The module auto-loads on reboot. To remove it: `sudo make -C software/kernel uninstall`.
 
-### Step 3 -- Run the hardware validation
+### Run the hardware validation
 
-This is the first thing to run on a new board, and it can be run before Step 2:
-**it doesn't need the kernel driver.** Plug the board in (PCIe, USB or both) and run:
+This is the first thing to run on a new board, and **it doesn't need the kernel driver.** Plug the board in (PCIe, USB or both) and run:
 
 ```bash
 sudo apt install python3-usb     # only needed for USB
@@ -268,7 +323,7 @@ The script finds the board by itself:
 
 If it reports all tests passed and you see the **LEDs blink**, the FPGA, memory and
 RFIC control are working. It doesn't stream IQ data or test RF performance. The
-USB checks need a bitstream built after the USB register fix (December 2026). The
+USB checks need a bitstream built from commit `66ba071` (2026-12-24) or later. The
 script has been tested against a simulated board, not yet on real hardware.
 
 You can also validate via JTAG (needs LiteX):
@@ -280,20 +335,20 @@ litex_server --jtag --jtag-config openocd_xc7_ft2232.cfg
 python3 validate_sdr.py --transport jtag
 ```
 
-### Step 4 -- Install SoapySDR plugin
+### Install SoapySDR plugin
 
 This step enables all standard SDR applications.
 
-> **Not working yet.** The plugin doesn't build: it needs a LiteX-M2SDR file that
-> no longer exists and parts this board doesn't have (such as the SI5351 clock
-> chip). Its USB code also doesn't tune the radio yet, and mixes the two receive
-> channels together. Steps 4 and 5 describe how it will work once that's fixed.
+> Tested with GNU Radio against a **simulated** board, over PCIe and USB. Not yet
+> tested on real hardware.
+
+The kernel driver is needed to stream over PCIe, but not over USB.
 
 ```bash
 # Prerequisites
 sudo apt install cmake libsoapysdr-dev soapysdr-tools libusb-1.0-0-dev
 
-# Build and install
+# Build and install (needs "make deps" once)
 make soapysdr-install
 ```
 
@@ -302,15 +357,35 @@ Verify SoapySDR sees your board:
 ```
 $ SoapySDRUtil --find
 Found device 0
-  device = Spectra SDR
   driver = spectra
+  label = Spectra SDR (PCIe) 0012345678abcdef
+  link = pcie
   path = /dev/spectra0
-  serial = 1234567890abcdef
+  serial = 0012345678abcdef
 ```
 
-### Step 5 -- Use with SDR applications
+### Use with SDR applications
 
-Once the plugin works, any SoapySDR-compatible application can use the board:
+The device string is `driver=spectra`. It uses PCIe if `/dev/spectra0` exists and
+USB otherwise. To choose: `driver=spectra,link=usb` or `driver=spectra,link=pcie`.
+
+| | |
+|---|---|
+| Channels | 2 RX and 2 TX (AD9361 ports RX1A, RX2A, TX1A, TX2A) |
+| Frequency | 70 MHz to 6 GHz, one per direction |
+| Sample rate | 0.521 to 61.44 MSPS (30.72 with two channels), the same for RX and TX. Over USB, up to about 5 MSPS |
+| Gain | RX 0 to 76 dB or automatic, TX 0 to 89.75 dB. TX starts at 0: no signal until you raise it |
+| Formats | CF32, CS16 (full scale 2048), CS8 |
+| Loopback | Setting `loopback`: `off`, `fpga` or `ad9361`, to test without an antenna |
+
+In GNU Radio, use the **Soapy Custom Source** and **Soapy Custom Sink** blocks with
+driver `spectra`, or `soapy.source("driver=spectra", "fc32", 1, "", "", [""], [""])`
+in Python. Timestamps and timed commands aren't supported.
+
+At 30.72 MSPS with two channels, the PCIe driver buffers 8.5 ms: if the PC is busy
+for longer, samples are lost, and the plugin reports an overflow.
+
+Any SoapySDR-compatible application can use the board:
 
 | Application | What it does | Install |
 |------------|-------------|---------|
@@ -325,7 +400,7 @@ Example -- receive FM radio in GQRX:
 1. Launch `gqrx`
 2. Select **Spectra SDR** from the device list
 3. Set frequency to **100 MHz** (FM broadcast band)
-4. Set sample rate to **30.72 MSPS**
+4. Set sample rate to **30.72 MSPS** (PCIe) or **5 MSPS** (USB)
 5. Set RF gain to **40 dB**
 6. Click play -- you should see the FM spectrum
 
@@ -349,7 +424,7 @@ Example -- receive FM radio in GQRX:
 | Directory | What it does |
 |-----------|-------------|
 | `software/kernel/` | Linux kernel module build -- creates `/dev/spectra0`, handles PCIe DMA. The source is generated by LiteX; output goes to `build/driver/` |
-| `software/soapysdr/` | SoapySDR plugin for GQRX, SDRangel, GNU Radio (in progress, doesn't build yet) |
+| `software/soapysdr/` | SoapySDR plugin for GQRX, SDRangel, GNU Radio, over PCIe and USB |
 
 ### Scripts and tools
 
@@ -434,7 +509,7 @@ to ~1.6 ms at 5 MSPS. If it fills, new samples are dropped and counted:
 | `usb_rx_fifo_control` | write 1 to flush the FIFO and the counter, before starting a stream |
 | `usb_rx_fifo_overflows` | 64-bit words dropped since the last clear |
 
-The SoapySDR USB plugin doesn't use these registers yet.
+The SoapySDR plugin uses both.
 
 **1R1T / 2R2T** -- `ad9361_phy_control` bit 0 selects the mode and resets to 0
 (2R2T), which matches the board's AD9361. The RFIC must be configured for the
@@ -479,10 +554,8 @@ USB's EP3 protocol is a 12-byte command / 8-byte response bulk exchange:
 | Response (EP3 IN) | 0-3 | status -- `0x00` OK, `0x01` BUS_ERROR (timeout), `0x02` BAD_OPCODE |
 | | 4-7 | read data (32-bit LE) |
 
-*(The SoapySDR USB plugin streams IQ over EP1/EP2, RX and TX, but doesn't
-call EP3 itself -- for register access from your own code, talk to EP3
-directly via `libusb_bulk_transfer` with the frame format above, or see
-`validate_sdr.py`'s Step 11 for a working example.)*
+*(The SoapySDR plugin and `validate_sdr.py` both use this. For your own code, see
+`USBBus` in `validate_sdr.py`.)*
 
 Three clock domains:
 - `sys` -- 125 MHz (logic, DMA, Wishbone/CSR bus)
@@ -551,7 +624,7 @@ Details and known issues: [Resource Utilization](resource_utilization.md).
 | `make headers` | Generate the driver source and register headers (no Vivado) |
 | `make driver` | Build kernel module in `build/driver/` |
 | `make driver-install` | Build, install and load kernel module |
-| `make soapysdr` | Build SoapySDR plugin (doesn't work yet) |
+| `make soapysdr` | Build SoapySDR plugin in `build/soapysdr/` |
 | `make soapysdr-install` | Build + install SoapySDR plugin |
 | `make usb-verilog` | Regenerate USB Verilog (requires Amaranth + LUNA) |
 | `make deps` | Fetch build dependencies |
@@ -569,7 +642,7 @@ Details and known issues: [Resource Utilization](resource_utilization.md).
 | USB device not found | Bitstream older than 2026-12-24, or the slot/adapter doesn't wire up USB | Load a current bitstream, check the adapter |
 | Validation: HyperRAM fail | RAM chip or 1.8V supply issue | Check Bank 34 power rail |
 | Validation: DNA reads zero | Bitstream not loaded | Re-flash via JTAG |
-| `SoapySDRUtil --find` empty | The plugin doesn't work yet | See [Step 4](#step-4----install-soapysdr-plugin) |
+| `SoapySDRUtil --find` empty | Plugin not installed, or (PCIe) `spectra.ko` not loaded | See [Install SoapySDR plugin](#install-soapysdr-plugin) |
 | GQRX: no signal | LO out of range or gain too low | AD9361 range is 70 MHz -- 6 GHz, try gain 50+ |
 
 ---

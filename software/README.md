@@ -3,8 +3,8 @@
 The host software provides everything needed to use the Spectra SDR with standard
 SDR applications (GQRX, SDRangel, CubicSDR, GNU Radio).
 
-> The kernel module builds. The SoapySDR plugin **doesn't build yet**, so those
-> applications can't use the board for now.
+> The kernel module builds, and the SoapySDR plugin works with GNU Radio against a
+> simulated board. Neither has been tested on real hardware yet.
 
 ## Architecture
 
@@ -14,13 +14,12 @@ SDR Applications (GQRX, SDRangel, GNU Radio)
   SoapySDR API
        |
   SoapySpectra plugin          (software/soapysdr/)
-  |-- AD9361 no-OS driver      (AD9364-compatible)
-  |-- libspectra               (software/lib/)
-  '-- liblitepcie              (generic LitePCIe userspace)
+  |-- AD9361 no-OS driver      (Analog Devices, from LiteX-M2SDR)
+  |
+  |-- PCIe: spectra.ko         (software/kernel/)
+  '-- USB:  libusb             (no kernel module)
        |
-  spectra.ko kernel module     (software/kernel/)
-       |
-  FPGA (PCIe BAR0 + DMA)
+  FPGA
 ```
 
 ## Prerequisites
@@ -60,32 +59,31 @@ ls /dev/spectra0
 ### 3. SoapySDR plugin
 
 ```bash
-cd software/soapysdr
-mkdir build && cd build
-cmake ..
-make
-sudo make install
+# From repo root. Doesn't need steps 1 and 2 if you only use USB.
+make deps
+make soapysdr-install
 
 # Verify SoapySDR sees the device
 SoapySDRUtil --find
 SoapySDRUtil --probe="driver=spectra"
 ```
 
+On ARM, run the same commands on the board itself.
+
 ## Quick test with GQRX
 
-After installing the kernel module and SoapySDR plugin:
+After installing the SoapySDR plugin (and, for PCIe, the kernel module):
 
 ```bash
 gqrx
 # Select device: "Spectra SDR" from the device list
 # Set frequency to 100 MHz (FM broadcast)
-# Set sample rate to 30.72 MSPS
+# Set sample rate to 30.72 MSPS (PCIe) or 5 MSPS (USB)
 # Set gain to 40 dB
 # Click play
 ```
 
 ## Dependencies
 
-The SoapySDR plugin builds against the LiteX LitePCIe userspace library and
-the Analog Devices AD9361 no-OS driver. These are pulled in automatically
-via `setup_deps.sh` and referenced by the CMake build.
+The SoapySDR plugin needs libsoapysdr, libusb and the Analog Devices AD9361 no-OS
+driver. `setup_deps.sh` fetches the last one with LiteX-M2SDR.

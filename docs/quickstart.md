@@ -134,5 +134,5 @@ make
 ## Next steps
 
 - **Full AD9364 init**: For production, integrate the [Analog Devices no-OS library](https://github.com/analogdevicesinc/no-OS) — see [clocking doc](clocking_and_ad9364_init.md) for the shim code.
-- **GNU Radio**: Build a SoapySDR plugin to use the board with GNU Radio.
+- **GNU Radio**: Install the SoapySDR plugin, see `software/README.md`.
 - **USB streaming**: The v2 target includes USB 2.0 HS — connect via USB for lower-bandwidth applications without PCIe.

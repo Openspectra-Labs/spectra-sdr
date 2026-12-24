@@ -2,9 +2,10 @@
 # Install: pip install -r requirements.txt
 
 # LiteX ecosystem (gateware build)
-migen
-litex
-litepcie
+# Pinned to the versions this design was built with. The releases on PyPI are too old.
+migen @ git+https://git.m-labs.hk/M-Labs/migen.git@4c2ae8dfeea37f235b52acb8166f12acaaae4f7c
+litex @ git+https://github.com/enjoy-digital/litex.git@2fa391b30cba24441d163036cede4cc292849afb
+litepcie @ git+https://github.com/enjoy-digital/litepcie.git@647633a6220ac0cc75de241cc2202a608730d831
 
 # USB device generation (only needed to regenerate usb_iq_device.v)
 # amaranth==0.4.5

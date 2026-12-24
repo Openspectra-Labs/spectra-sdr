@@ -58,16 +58,16 @@ driver-install: driver
 	sudo $(MAKE) -C software/kernel install
 
 soapysdr:
-	mkdir -p software/soapysdr/build
-	cd software/soapysdr/build && cmake .. && $(MAKE)
+	cmake -S software/soapysdr -B build/soapysdr
+	$(MAKE) -C build/soapysdr
 
 soapysdr-install: soapysdr
-	cd software/soapysdr/build && sudo $(MAKE) install
+	sudo $(MAKE) -C build/soapysdr install
+	sudo udevadm control --reload-rules && sudo udevadm trigger
 
 deps:
-	./setup_deps.sh
+	bash setup_deps.sh
 
 clean:
 	rm -rf build/
 	$(MAKE) -C software/kernel clean 2>/dev/null || true
-	rm -rf software/soapysdr/build

@@ -1,0 +1,2 @@
+# Spectra SDR over USB: allow access without root
+SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="5380", MODE="0666"
