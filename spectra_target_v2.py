@@ -354,6 +354,11 @@ class BaseSoC(SoCCore):
         self.usb_rx_fifo = USBRXFIFO(depth=32768)
         self.comb += self.usb_rx_fifo.source.connect(usb_rx_cdc.sink)
 
+        # 8 KB TX buffer (~0.2 ms at 2 x 5 MSPS) after the USB CDC. The host sends in
+        # bursts: this keeps the radio supplied during the pauses.
+        self.usb_tx_fifo = stream.SyncFIFO(dma_layout(64), 8192//8, buffered=True)
+        self.comb += usb_tx_cdc.source.connect(self.usb_tx_fifo.sink)
+
         # EP3 command/response CDC — usb_cmd_cdc.source and usb_resp_cdc.sink
         # are both in sys domain, feeding/fed by USBWishboneBridge below.
         usb_cmd_cdc  = stream.ClockDomainCrossing(usb_cmd_layout(),  cd_from="usb", cd_to="sys")
@@ -442,9 +447,9 @@ class BaseSoC(SoCCore):
             If(pcie_link_up,
                 self.pcie_dma0.source.connect(self.ad9361.sink),   # PCIe → RFIC (TX)
                 self.ad9361.source.connect(self.pcie_dma0.sink),   # RFIC → PCIe (RX)
-                usb_tx_cdc.source.ready.eq(0),                     # hold USB TX off
+                self.usb_tx_fifo.source.ready.eq(0),               # hold USB TX off
             ).Else(
-                usb_tx_cdc.source.connect(self.ad9361.sink),       # USB → RFIC (TX)
+                self.usb_tx_fifo.source.connect(self.ad9361.sink), # USB → RFIC (TX)
                 self.ad9361.source.connect(self.usb_rx_fifo.sink), # RFIC → USB (RX)
                 self.pcie_dma0.source.ready.eq(0),                 # hold PCIe reader off
             ),
