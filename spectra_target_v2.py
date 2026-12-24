@@ -224,8 +224,35 @@ class _CRG(Module):
         pll.create_clkout(self.cd_idelay, 200e6)
         self.submodules.idelayctrl = S7IDELAYCTRL(self.cd_idelay)
 
-        # USB3320 outputs 60 MHz on ULPI_CLK (R3) → cd_usb
-        self.specials += Instance("BUFG", i_I=ulpi_pads.clk, o_O=ClockSignal("usb"))
+        # USB PHY outputs 60 MHz on ULPI_CLK (R3) → MMCM → cd_usb.
+        # LUNA drives the ULPI pins through a lot of logic, which leaves no room
+        # for the clock's own delay into the FPGA. Feeding the MMCM back through a
+        # BUFG cancels that delay. (S7MMCM has no BUFG feedback, hence the Instance.)
+        # The PHY clock only starts after RESETB is released, so hold the MMCM
+        # and cd_usb in reset until usb_clk_ready.
+        self.usb_clk_ready = Signal()
+        usb_locked = Signal()
+        usb_fb     = Signal()
+        usb_fb_buf = Signal()
+        usb_clkout = Signal()
+        self.specials += [
+            Instance("MMCME2_ADV", name="usb_mmcm",
+                p_CLKIN1_PERIOD    = 1e9 / 60e6,
+                p_DIVCLK_DIVIDE    = 1,
+                p_CLKFBOUT_MULT_F  = 20,    # VCO at 1200 MHz.
+                p_CLKOUT0_DIVIDE_F = 20,    # 60 MHz.
+                i_CLKIN1   = ulpi_pads.clk,
+                i_CLKFBIN  = usb_fb_buf,
+                i_RST      = ~self.usb_clk_ready,
+                i_PWRDWN   = 0,
+                o_CLKFBOUT = usb_fb,
+                o_CLKOUT0  = usb_clkout,
+                o_LOCKED   = usb_locked,
+            ),
+            Instance("BUFG", i_I=usb_fb,     o_O=usb_fb_buf),
+            Instance("BUFG", i_I=usb_clkout, o_O=self.cd_usb.clk),
+            AsyncResetSynchronizer(self.cd_usb, ~(usb_locked & self.usb_clk_ready)),
+        ]
         platform.add_period_constraint(ulpi_pads.clk, 1e9 / 60e6)
 
         # cd_rfic is driven by AD9364 DATA_CLK via IBUFDS→BUFG in AD9361PHY
@@ -341,8 +368,11 @@ class BaseSoC(SoCCore):
         self.sync += usb_phy_rst_n.eq(self.usb_phy_timer.done)
         self.comb += ulpi_pads.rst.eq(usb_phy_rst_n)
 
-        # Keep LUNA in reset for as long as the USB chip is.
-        self.specials += AsyncResetSynchronizer(self.crg.cd_usb, ~usb_phy_rst_n)
+        # The PHY clock starts up to 2.3 ms after RESETB is released: wait 5 ms
+        # before starting the USB clock and LUNA.
+        self.submodules.usb_clk_timer = WaitTimer(int(5e-3 * sys_clk_freq))
+        self.comb += self.usb_clk_timer.wait.eq(usb_phy_rst_n)
+        self.sync += self.crg.usb_clk_ready.eq(self.usb_clk_timer.done)
 
         self.specials += Instance("usb_iq_device",
             # Clock/reset (Amaranth uses usb_clk/usb_rst domain ports)

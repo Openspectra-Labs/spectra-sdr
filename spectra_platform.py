@@ -19,6 +19,8 @@
 # - Bank 15: 2.5V (AD9364 LVDS data + SPI + control)
 # - Bank 34: 1.8V (HyperRAM, USB3320 ULPI, SYS_CLK, USB_CLK)
 
+import os
+
 from litex.build.generic_platform import *
 from litex.build.xilinx         import Xilinx7SeriesPlatform
 from litex.build.openfpgaloader  import OpenFPGALoader
@@ -124,10 +126,10 @@ _io = [
     ("ulpi", 0,
         Subsignal("clk",   Pins("R3"),  IOStandard("LVCMOS18")),  # USB_CLK (60MHz), IO_L14P_T2_SRCC_34.
         Subsignal("data",  Pins("V3 V2 T4 T3 U4 V4 P6 U6"),
-            IOStandard("LVCMOS18")),  # ULPI_D0-D7.
+            IOStandard("LVCMOS18"), Misc("SLEW=FAST")),  # ULPI_D0-D7.
         Subsignal("dir",   Pins("R7"),  IOStandard("LVCMOS18")),  # USB_DIR.
         Subsignal("nxt",   Pins("T7"),  IOStandard("LVCMOS18")),  # USB_NXT.
-        Subsignal("stp",   Pins("U7"),  IOStandard("LVCMOS18")),  # USB_STP.
+        Subsignal("stp",   Pins("U7"),  IOStandard("LVCMOS18"), Misc("SLEW=FAST")),  # USB_STP.
         Subsignal("rst",   Pins("V6"),  IOStandard("LVCMOS18")),  # USB_RESET.
     ),
 
@@ -190,28 +192,31 @@ class Platform(Xilinx7SeriesPlatform):
         # sys (125 MHz) <-> rfic (245.76 MHz)
         self.toolchain.pre_placement_commands.add(
             "set_max_delay -datapath_only 4.0 "
-            "-from [get_clocks *crg_clkout0] "
+            "-from [get_clocks -of_objects [get_nets sys_clk]] "
             "-to   [get_clocks ad9364_rfic_rx_clk_p]"
         )
         self.toolchain.pre_placement_commands.add(
             "set_max_delay -datapath_only 8.0 "
             "-from [get_clocks ad9364_rfic_rx_clk_p] "
-            "-to   [get_clocks *crg_clkout0]"
+            "-to   [get_clocks -of_objects [get_nets sys_clk]]"
         )
         # sys (125 MHz) <-> usb (60 MHz) — AsyncFIFO gray pointer CDC paths.
         self.toolchain.pre_placement_commands.add(
             "set_max_delay -datapath_only 8.0 "
-            "-from [get_clocks *crg_clkout0] "
-            "-to   [get_clocks ulpi0_clk]"
+            "-from [get_clocks -of_objects [get_nets sys_clk]] "
+            "-to   [get_clocks -include_generated_clocks ulpi0_clk]"
         )
         self.toolchain.pre_placement_commands.add(
             "set_max_delay -datapath_only 8.0 "
-            "-from [get_clocks ulpi0_clk] "
-            "-to   [get_clocks *crg_clkout0]"
+            "-from [get_clocks -include_generated_clocks ulpi0_clk] "
+            "-to   [get_clocks -of_objects [get_nets sys_clk]]"
         )
+        # ULPI I/O timing. Read before synthesis, after the clocks are defined.
+        self.toolchain.pre_synthesis_commands.add(
+            "read_xdc " + os.path.join(os.path.dirname(os.path.abspath(__file__)), "ulpi_timing.xdc"))
         # clk40 input → sys: suppress false path from PLL feedback analysis.
         self.toolchain.pre_placement_commands.add(
             "set_false_path "
-            "-from [get_clocks *crg_clkout0] "
+            "-from [get_clocks -of_objects [get_nets sys_clk]] "
             "-to   [get_clocks clk40]"
         )
