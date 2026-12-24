@@ -195,7 +195,7 @@ delay tuning. Its AGC saturation counters are not enabled.
 - Data width: 24-bit (matches AD9364 register format)
 - Clock divider: 8 (SPI clock = 125/8 = 15.625 MHz, within AD9364 spec)
 - CSRs exposed: `control` (start + length), `status` (done), `mosi`, `miso`
-- AD9364 SPI frame: `[R/~W][W1:W0][A12:A0][D7:D0]`
+- AD9364 SPI frame: `[W/R][NB2:NB0][2 unused][A9:A0][D7:D0]`, first bit 1 = write, 0 = read
 
 #### LVDS PHY (`AD9361PHY`)
 
@@ -514,11 +514,11 @@ All offsets are relative to BAR0 base / Wishbone `0x00000000`. All registers 32-
 
   SPI frame format (24-bit):
   ┌───┬───────┬─────────────────┬───────────────┐
-  │23 │ 22:21 │      20:8       │      7:0      │
+  │23 │ 22:20 │      17:8       │      7:0      │
   ├───┼───────┼─────────────────┼───────────────┤
-  │R/W│ W1:W0 │  Address[12:0]  │   Data[7:0]   │
+  │W/R│ bytes │  Address[9:0]   │   Data[7:0]   │
   └───┴───────┴─────────────────┴───────────────┘
-   1=R  00=1B   AD9364 register    read/write byte
+   1=W  000=1B  AD9361 register    read/write byte
 ```
 
 ### 6.4 On-Chip Utilities

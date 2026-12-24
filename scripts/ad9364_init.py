@@ -34,7 +34,7 @@ import argparse
 
 def spi_read(bus, addr):
     """Read one byte from AD9364 register at addr."""
-    mosi_val = (1 << 23) | ((addr & 0x1FFF) << 8)
+    mosi_val = (0 << 23) | ((addr & 0x3FF) << 8)              # bit 23: 0 = read
     bus.regs.ad9361_spi_mosi.write(mosi_val)
     bus.regs.ad9361_spi_control.write((24 << 8) | 1)
     timeout = time.time() + 0.5
@@ -47,7 +47,7 @@ def spi_read(bus, addr):
 
 def spi_write(bus, addr, data):
     """Write one byte to AD9364 register at addr."""
-    mosi_val = (0 << 23) | ((addr & 0x1FFF) << 8) | (data & 0xFF)
+    mosi_val = (1 << 23) | ((addr & 0x3FF) << 8) | (data & 0xFF)  # bit 23: 1 = write
     bus.regs.ad9361_spi_mosi.write(mosi_val)
     bus.regs.ad9361_spi_control.write((24 << 8) | 1)
     timeout = time.time() + 0.5
@@ -71,7 +71,6 @@ def spi_rmw(bus, addr, mask, val):
 # General
 REG_SPI_CONF        = 0x000  # SPI configuration
 REG_PRODUCT_ID      = 0x037  # Product ID (0x0A = AD9364)
-REG_DEVICE_REV      = 0x005  # Silicon revision
 
 # BBPLL
 REG_BBPLL_REF_CLK   = 0x045  # Reference clock scaler
@@ -161,11 +160,8 @@ def reset_ad9364(bus):
 
 def verify_chip(bus):
     """Confirm AD9364 is responding."""
-    chip_id = spi_read(bus, REG_PRODUCT_ID)
-    rev     = spi_read(bus, REG_DEVICE_REV)
-    names = {0x0A: "AD9364", 0x08: "AD9361", 0x06: "AD9363"}
-    name = names.get(chip_id, f"Unknown(0x{chip_id:02X})")
-    check("Chip detected", chip_id in names, f"{name} rev {rev}")
+    chip_id = spi_read(bus, REG_PRODUCT_ID)   # [7:3] = chip family, [2:0] = revision
+    check("Chip detected", (chip_id & 0xF8) == 0x08, f"AD9361 family, ID=0x{chip_id:02X}, rev {chip_id & 7}")
     return chip_id
 
 

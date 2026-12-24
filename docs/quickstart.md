@@ -47,7 +47,14 @@ openFPGALoader -c digilent_hs2 --write-flash build/spectra_platform/gateware/spe
 
 ## Step 3: Validate the hardware
 
-### Via JTAG (no driver needed)
+### Via PCIe or USB (no driver needed)
+
+```bash
+sudo apt install python3-usb   # only needed for USB
+make validate                  # finds the board on PCIe or USB
+```
+
+### Via JTAG
 
 ```bash
 # Terminal 1: start the JTAG-to-Wishbone bridge
@@ -55,20 +62,6 @@ litex_server --jtag --jtag-config openocd_xc7_ft2232.cfg
 
 # Terminal 2: run validation
 make validate-jtag
-```
-
-### Via PCIe (after driver is loaded)
-
-```bash
-# Build, install and load the kernel module (from the repo root)
-make headers
-make driver-install
-
-# Verify device appeared
-ls /dev/spectra0
-
-# Run validation
-make validate
 ```
 
 ### Expected output
@@ -88,7 +81,7 @@ make validate
   [PASS]  Walking zeros pattern (64 words)  OK
   [PASS]  Random pattern (64 words)  OK
   [PASS]  Product ID (0x037 → 0x0A), after reset  got 0x0A, expected 0x0A
-  [PASS]  Chip variant  AD9364 (ID=0x0A, rev=0x02)
+  [PASS]  AD9361 family chip  ID=0x0A, revision 2
   [PASS]  SPI write/readback (6/6 patterns)  all matched
   [PASS]  LED blink  LEDs toggled (check board visually)
 
@@ -110,7 +103,7 @@ sudo python3 scripts/ad9364_init.py --rx-lo 100 --gain 40
 You should see all PLLs lock:
 
 ```
-  [OK] Chip detected  (AD9364 rev 2)
+  [OK] Chip detected  (AD9361 family, ID=0x0A, rev 2)
   [OK] BBPLL locked  (int=12, frac=0x49BA5E, target=491.52 MHz)
   [OK] RX synth locked  (LO=100.0 MHz, VCO=÷64)
   [OK] TX synth locked  (LO=100.0 MHz, VCO=÷64)

@@ -236,33 +236,42 @@ The module auto-loads on reboot. To remove it: `sudo make -C software/kernel uni
 
 ### Step 3 -- Run the hardware validation
 
-This is the first thing to run on a new board. The validation script checks
-**11 things** in a few seconds:
+This is the first thing to run on a new board, and it can be run before Step 2:
+**it doesn't need the kernel driver.** Plug the board in (PCIe, USB or both) and run:
 
 ```bash
+sudo apt install python3-usb     # only needed for USB
 sudo python3 validate_sdr.py
 ```
 
+The script finds the board by itself:
+
+| Connected | What happens |
+|-----------|--------------|
+| PCIe only | All checks run over PCIe, except HyperRAM, which can't be reached that way |
+| USB only | All checks run over USB, except the PCIe ones |
+| Both | Checks run over PCIe, HyperRAM and register access are also checked over USB |
+
 | Step | What it checks |
 |------|---------------|
-| 1 | Interface detection -- PCIe bus (lspci), driver (/dev/spectra0), USB (lsusb VID:1209 PID:5380) |
+| 1 | Which interfaces are connected, and the PCIe link speed |
 | 2 | SoC identification string (confirms bitstream) |
 | 3 | FPGA temperature and supply voltages (XADC) |
 | 4 | FPGA unique serial number (DNA) |
 | 5 | HyperRAM write/read (3 test patterns) |
 | 6 | RFIC SPI ping (product ID register) |
-| 7 | RFIC product ID + revision |
-| 8 | RFIC SPI bus integrity (scratch register loopback) |
+| 7 | RFIC chip family and revision |
+| 8 | RFIC SPI write and read back |
 | 9 | LED toggle (look at the board -- both LEDs should blink) |
 | 10 | PCIe DMA engine idle check |
-| 11 | USB EP3 control bridge -- READ32/WRITE32 over raw USB bulk transfers, cross-checked against the same registers read via steps 2/3/4/6, plus a deliberate bad-address BUS_ERROR check. Runs whenever a USB device is detected, independent of `--transport`. Requires `pyusb` (`pip install pyusb`) |
+| 11 | USB register access |
 
-If all 11 steps pass and you see the **LEDs blink**, your board is working
-and ready for SDR applications. The script doesn't stream IQ data, so it doesn't
-test the radio's sample path. It prints "AD9364" in places; that name is left
-over from an earlier design.
+If it reports all tests passed and you see the **LEDs blink**, the FPGA, memory and
+RFIC control are working. It doesn't stream IQ data or test RF performance. The
+USB checks need a bitstream built after the USB register fix (December 2026). The
+script has been tested against a simulated board, not yet on real hardware.
 
-No PCIe? You can also validate via JTAG:
+You can also validate via JTAG (needs LiteX):
 
 ```bash
 # Terminal 1:
@@ -537,7 +546,7 @@ Details and known issues: [Resource Utilization](resource_utilization.md).
 |--------|-------------|
 | `make build` | Synthesize bitstream (requires Vivado) |
 | `make load` | Load bitstream via JTAG |
-| `make validate` | Run hardware validation (PCIe) |
+| `make validate` | Run hardware validation (finds PCIe/USB, no driver needed) |
 | `make validate-jtag` | Run hardware validation (JTAG) |
 | `make headers` | Generate the driver source and register headers (no Vivado) |
 | `make driver` | Build kernel module in `build/driver/` |

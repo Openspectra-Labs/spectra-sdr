@@ -151,16 +151,16 @@ The radio interface is LiteX-M2SDR's `AD9361RFIC` core, so the bank is named
 **AD9364 SPI frame format (24-bit):**
 
 ```
-Bit 23:    R/~W  — 1 = read, 0 = write
-Bits 22-21: W[1:0] — transfer width: 00 = 1 byte, 01 = 2 bytes, 10 = 3 bytes
-Bits 20-8:  Address (13-bit)
+Bit 23:    W/R   — 1 = write, 0 = read
+Bits 22-20: number of bytes - 1 (000 = 1 byte)
+Bits 17-8:  Address (10-bit)
 Bits 7-0:   Data byte
 ```
 
 **Example — read Product ID register (addr 0x037, expect 0x0A for AD9364):**
 
 ```python
-mosi = (1 << 23) | (0x037 << 8)   # R=1, addr=0x037, data=0
+mosi = (0 << 23) | (0x037 << 8)   # bit 23 = 0 (read), addr=0x037, data=0
 bus.regs.ad9361_spi_mosi.write(mosi)
 bus.regs.ad9361_spi_control.write((24 << 8) | 1)   # length=24, start=1
 while not (bus.regs.ad9361_spi_status.read() & 1):  # wait for done

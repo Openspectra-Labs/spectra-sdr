@@ -21,7 +21,7 @@ help:
 	@echo "    make usb-verilog   — regenerate usb_iq_device.v (requires amaranth+luna)"
 	@echo ""
 	@echo "  Validation:"
-	@echo "    make validate      — run hardware validation (PCIe)"
+	@echo "    make validate      — run hardware validation (finds PCIe/USB, no driver needed)"
 	@echo "    make validate-jtag — run hardware validation (JTAG)"
 	@echo ""
 	@echo "  Host software:"
@@ -43,7 +43,7 @@ load:
 	$(PYTHON) $(TARGET) --device $(DEVICE) --load
 
 validate:
-	sudo $(PYTHON) validate_sdr.py --csr-csv $(CSR_CSV)
+	sudo $(PYTHON) validate_sdr.py
 
 validate-jtag:
 	$(PYTHON) validate_sdr.py --transport jtag --csr-csv $(CSR_CSV)
